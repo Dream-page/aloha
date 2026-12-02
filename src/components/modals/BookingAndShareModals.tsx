@@ -453,9 +453,17 @@ export function ShareBackupModal({ onClose }: { onClose: () => void }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const isDevPreviewHost =
+    typeof window !== 'undefined' &&
+    window.location.hostname.startsWith('ais-dev-');
+
   const sharedUrl = useMemo(() => {
-    return `${window.location.origin}${window.location.pathname}`;
-  }, []);
+    if (typeof window === 'undefined') return '';
+    const origin = isDevPreviewHost
+      ? window.location.origin.replace('://ais-dev-', '://ais-pre-')
+      : window.location.origin;
+    return `${origin}${window.location.pathname}`;
+  }, [isDevPreviewHost]);
 
   const shareText = useMemo(() => {
     const totalKRW = state.expenses.reduce(
