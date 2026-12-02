@@ -492,7 +492,7 @@ export function ShareBackupModal({ onClose }: { onClose: () => void }) {
         .join('\n') +
       `\n\n이동 수단\n` +
       `• 빅아일랜드(1/3~7): 코나 공항 4일 풀 렌트 (${state.rentalCar.model})\n` +
-      `• 오아후(1/7~10): 기본 우버 이동 + 1/8(금) 와이키키 당일 렌트(08:00~16:30)\n\n` +
+      `• 오아후(1/7~10): 기본 우버 이동 + 1/8(금) 와이키키 당일 렌트(08:00~16:00)\n\n` +
       `한눈에 보는 8일 코스\n${dayLines}\n\n` +
       `예상 경비 (2인, 1$=${state.exchangeRate.toLocaleString('ko-KR')}원 기준)\n` +
       `• 총 합계: 약 ${formatKRW(totalKRW)} (1인당 ${formatKRW(

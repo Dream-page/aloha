@@ -130,12 +130,35 @@ function isLegacyV1Itinerary(parsed: Partial<TripState> | null | undefined): boo
   return Boolean(hasOldDay2 && hasOldDay3 && !hasDiamondHead);
 }
 
+function isLegacyV2Itinerary(parsed: Partial<TripState> | null | undefined): boolean {
+  if (!parsed || !Array.isArray(parsed.days)) return false;
+  const day5 = parsed.days.find((d) => d.day === 5);
+  const day6 = parsed.days.find((d) => d.day === 6);
+  const day7 = parsed.days.find((d) => d.day === 7);
+  const hasKualoa = day6?.items?.some((it) => it.title.includes('쿠알로아 랜치'));
+  const hasOldDay5 = day5?.items?.some((it) =>
+    it.title.includes('와이키키 저녁 식사 (몽키포드 키친 등)')
+  );
+  const hasOldDay6Return = day6?.items?.some((it) =>
+    it.time === '16:30' && it.title.includes('무인 반납함')
+  );
+  const hasOldDay7 = day7?.items?.some((it) =>
+    it.title.includes('알라모아나 센터 · 와이키키 쇼핑 & 선셋 디너')
+  );
+  return Boolean(hasKualoa || hasOldDay5 || hasOldDay6Return || hasOldDay7);
+}
+
+function needsItineraryUpgrade(parsed: Partial<TripState> | null | undefined): boolean {
+  return isLegacyV1Itinerary(parsed) || isLegacyV2Itinerary(parsed);
+}
+
 function normalizeTripState(parsed: Partial<TripState> | null | undefined): TripState {
   if (!parsed || !Array.isArray(parsed.days) || !Array.isArray(parsed.expenses)) {
     return INITIAL_TRIP_DATA;
   }
 
-  const upgradeV2 = isLegacyV1Itinerary(parsed);
+  const upgradeV1 = isLegacyV1Itinerary(parsed);
+  const upgradeV3 = upgradeV1 || isLegacyV2Itinerary(parsed);
 
   const migratedHotels = (
     Array.isArray(parsed.hotels) ? parsed.hotels : INITIAL_TRIP_DATA.hotels
@@ -153,8 +176,9 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
           ? '무료 조식 라운지 · 킹 베드 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
           : h.perks;
       const updatedMemo =
-        upgradeV2 &&
-        h.memo.startsWith('무렌터카라 발렛 주차비 부담 제로!')
+        upgradeV3 &&
+        (h.memo.startsWith('무렌터카라 발렛 주차비 부담 제로!') ||
+          h.memo.includes('16:30 무인반납'))
           ? INITIAL_TRIP_DATA.hotels[1].memo
           : h.memo;
       return {
@@ -172,7 +196,7 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
       return {
         ...exp,
         linkedHotelId: exp.linkedHotelId || 'h1',
-        linkedItemId: upgradeV2 ? 'd1-3' : exp.linkedItemId,
+        linkedItemId: upgradeV1 ? 'd1-3' : exp.linkedItemId,
       };
     }
     if (exp.id === 'e2') {
@@ -189,13 +213,13 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     return exp;
   });
 
-  const migratedExpenses = upgradeV2
+  const migratedExpenses = upgradeV3
     ? [
         ...migratedExpensesBase.filter(
           (e) => !['e5', 'e6', 'e7', 'e8', 'e9', 'e10'].includes(e.id)
         ),
         ...INITIAL_TRIP_DATA.expenses.filter((e) =>
-          ['e5', 'e6', 'e7', 'e8', 'e9', 'e10'].includes(e.id)
+          ['e5', 'e6', 'e7', 'e9', 'e10'].includes(e.id)
         ),
       ]
     : migratedExpensesBase;
@@ -206,9 +230,10 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     pickup: INITIAL_TRIP_DATA.rentalCar.pickup,
     dropoff: INITIAL_TRIP_DATA.rentalCar.dropoff,
     memo:
-      upgradeV2 &&
+      upgradeV3 &&
       (!parsed.rentalCar?.memo ||
-        parsed.rentalCar.memo.includes('오아후(1/7~10)는 렌트 없이 우버·셔틀 이용'))
+        parsed.rentalCar.memo.includes('오아후(1/7~10)는 렌트 없이 우버·셔틀 이용') ||
+        parsed.rentalCar.memo.includes('08:00~16:30 무인 반납함 반납'))
         ? INITIAL_TRIP_DATA.rentalCar.memo
         : parsed.rentalCar?.memo || INITIAL_TRIP_DATA.rentalCar.memo,
   };
@@ -217,7 +242,7 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     const base = Array.isArray(parsed.checklist)
       ? parsed.checklist
       : INITIAL_TRIP_DATA.checklist;
-    if (!upgradeV2) return base;
+    if (!upgradeV3) return base;
     const hasDiamondHeadCheck = base.some((c) => c.text.includes('다이아몬드 헤드'));
     if (hasDiamondHeadCheck) return base;
     return [
@@ -231,15 +256,29 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     ];
   })();
 
+  const migratedDays = upgradeV1
+    ? INITIAL_TRIP_DATA.days
+    : upgradeV3
+      ? parsed.days.map((d) => {
+          if (d.day >= 5 && d.day <= 8) {
+            return INITIAL_TRIP_DATA.days.find((nd) => nd.day === d.day) || d;
+          }
+          return d;
+        })
+      : parsed.days;
+
   return {
     ...INITIAL_TRIP_DATA,
     ...parsed,
-    days: upgradeV2 ? INITIAL_TRIP_DATA.days : parsed.days,
+    days: migratedDays,
     rentalCar: migratedRentalCar,
-    blogClips: upgradeV2
+    blogClips: upgradeV3
       ? INITIAL_TRIP_DATA.blogClips.map((c) => {
           const existing = parsed.blogClips?.find((pc) => pc.id === c.id);
-          return existing && !existing.notes.includes('수요일 저녁 생태 토크') && !existing.notes.includes('일몰 직후 어두워지기 전')
+          return existing &&
+            !existing.notes.includes('수요일 저녁 생태 토크') &&
+            !existing.notes.includes('일몰 직후 어두워지기 전') &&
+            !existing.notes.includes('마히마히 타코')
             ? existing
             : c;
         }).concat(
@@ -251,10 +290,10 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
         ? parsed.blogClips
         : INITIAL_TRIP_DATA.blogClips,
     checklist: migratedChecklist,
-    memos: upgradeV2 ? INITIAL_TRIP_DATA.memos : (Array.isArray(parsed.memos) ? parsed.memos : INITIAL_TRIP_DATA.memos),
+    memos: upgradeV3 ? INITIAL_TRIP_DATA.memos : (Array.isArray(parsed.memos) ? parsed.memos : INITIAL_TRIP_DATA.memos),
     hotels: migratedHotels,
     expenses: migratedExpenses,
-    flights: upgradeV2
+    flights: upgradeV1
       ? INITIAL_TRIP_DATA.flights
       : Array.isArray(parsed.flights)
         ? parsed.flights
@@ -380,7 +419,7 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
             // Concurrent creation from another device; onSnapshot will receive it
           }
         } else if (
-          isLegacyV1Itinerary(snap.data() as unknown as Partial<TripState>)
+          needsItineraryUpgrade(snap.data() as unknown as Partial<TripState>)
         ) {
           const upgraded = normalizeTripState(
             snap.data() as unknown as Partial<TripState>
