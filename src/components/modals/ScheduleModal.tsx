@@ -114,13 +114,13 @@ export function ScheduleModal({
   return (
     <ModalSheet
       title={editingItem ? '일정 수정하기' : '새 일정 추가하기'}
-      subtitle="Google 지도로 장소를 검색하면 좌표가 자동으로 등록됩니다"
+      subtitle="장소명을 검색하거나 구글 지도 링크를 붙여넣으면 좌표가 자동 등록됩니다"
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
         <div>
           <label className="text-xs font-bold text-[#4E5968] block mb-1.5">
-            Google 장소 검색 (선택 시 자동 입력)
+            하와이 장소 검색 · 구글 지도 링크 붙여넣기
           </label>
           <PlaceSearchInput onPlaceSelect={handlePlaceSelect} />
         </div>

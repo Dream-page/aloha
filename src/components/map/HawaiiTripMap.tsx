@@ -1,14 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AdvancedMarker,
-  APILoadingStatus,
-  InfoWindow,
-  Map as GoogleMap,
-  useApiIsLoaded,
-  useApiLoadingStatus,
-  useMap,
-} from '@vis.gl/react-google-maps';
-import { Compass, ExternalLink, MapPin } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Compass, ExternalLink, X } from 'lucide-react';
 import { useTrip } from '../../context/TripContext';
 import { IslandType, ScheduleItem } from '../../types/trip';
 import {
@@ -26,223 +19,24 @@ interface MapStop {
 }
 
 const HAWAII_OVERVIEW = {
-  center: { lat: 20.45, lng: -156.85 },
+  center: [20.45, -156.85] as [number, number],
   zoom: 7,
 };
 
-function RoutePolylineLayer({
-  stops,
-  color,
-  visible,
-}: {
-  stops: MapStop[];
-  color: string;
-  visible: boolean;
-}) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (!map || !visible || stops.length < 2) return;
-
-    const path = stops.map((s) => ({ lat: s.item.lat, lng: s.item.lng }));
-    const polyline = new google.maps.Polyline({
-      path,
-      geodesic: true,
-      strokeColor: color,
-      strokeOpacity: 0,
-      strokeWeight: 3,
-      icons: [
-        {
-          icon: {
-            path: 'M 0,-1 0,1',
-            strokeOpacity: 0.85,
-            strokeWeight: 3,
-            scale: 3,
-          },
-          offset: '0',
-          repeat: '12px',
-        },
-      ],
-      map,
-    });
-
-    return () => {
-      polyline.setMap(null);
-    };
-  }, [map, stops, color, visible]);
-
-  return null;
-}
-
-function MapViewportController({
-  stops,
-  selectedDay,
-  focusedItemId,
-  regionOverride,
-}: {
-  stops: MapStop[];
-  selectedDay: number | 'all';
-  focusedItemId: string | null;
-  regionOverride: { key: number; target: 'all' | 'bigisland' | 'oahu' } | null;
-}) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (!map) return;
-
-    if (focusedItemId) {
-      const target = stops.find((s) => s.item.id === focusedItemId);
-      if (target) {
-        map.panTo({ lat: target.item.lat, lng: target.item.lng });
-        map.setZoom(14);
-        return;
-      }
-    }
-
-    if (stops.length === 0) return;
-
-    const bounds = new google.maps.LatLngBounds();
-    stops.forEach((s) => bounds.extend({ lat: s.item.lat, lng: s.item.lng }));
-    map.fitBounds(bounds, { top: 44, right: 44, bottom: 44, left: 44 });
-
-    const listener = google.maps.event.addListenerOnce(map, 'idle', () => {
-      const currentZoom = map.getZoom();
-      if (currentZoom !== undefined && selectedDay !== 'all' && currentZoom > 14) {
-        map.setZoom(13);
-      } else if (currentZoom !== undefined && selectedDay === 'all' && currentZoom > 9) {
-        map.setZoom(8);
-      }
-    });
-
-    return () => {
-      google.maps.event.removeListener(listener);
-    };
-  }, [map, stops, selectedDay, focusedItemId]);
-
-  useEffect(() => {
-    if (!map || !regionOverride) return;
-    if (regionOverride.target === 'bigisland') {
-      map.panTo({ lat: 19.62, lng: -155.62 });
-      map.setZoom(9);
-    } else if (regionOverride.target === 'oahu') {
-      map.panTo({ lat: 21.36, lng: -157.84 });
-      map.setZoom(11);
-    } else {
-      map.panTo(HAWAII_OVERVIEW.center);
-      map.setZoom(HAWAII_OVERVIEW.zoom);
-    }
-  }, [map, regionOverride]);
-
-  return null;
-}
-
-function StopMarker({
-  stop,
-  isFocused,
-  label,
-  pinBg,
-  linkedCost,
-  onSelect,
-  onClose,
-}: {
-  stop: MapStop;
-  isFocused: boolean;
-  label: string;
-  pinBg: string;
-  linkedCost: string | null;
-  onSelect: () => void;
-  onClose: () => void;
-}) {
-  const [marker, setMarker] =
-    useState<google.maps.marker.AdvancedMarkerElement | null>(null);
-  const markerRef = useCallback(
-    (el: google.maps.marker.AdvancedMarkerElement | null) => {
-      setMarker(el);
-    },
-    []
-  );
-
-  return (
-    <>
-      <AdvancedMarker
-        ref={markerRef}
-        position={{ lat: stop.item.lat, lng: stop.item.lng }}
-        zIndex={isFocused ? 50 : stop.orderInDay}
-        onClick={onSelect}
-        title={stop.item.title}
-      >
-        <div
-          className="flex items-center justify-center rounded-full text-white font-bold border-2 border-white shadow-md transition-transform"
-          style={{
-            width: isFocused ? 34 : 28,
-            height: isFocused ? 34 : 28,
-            fontSize: label.startsWith('D') ? 10 : 12,
-            backgroundColor: pinBg,
-            transform: isFocused ? 'scale(1.12)' : 'scale(1)',
-          }}
-        >
-          {label}
-        </div>
-      </AdvancedMarker>
-
-      {isFocused && marker && (
-        <InfoWindow
-          anchor={marker}
-          maxWidth={250}
-          onCloseClick={onClose}
-        >
-          <div className="p-0.5 space-y-1.5 text-[#191F28]">
-            <div
-              className="text-[11px] font-bold"
-              style={{
-                color: stop.island === 'bigisland' ? '#3182F6' : '#00B894',
-              }}
-            >
-              Day {stop.day} · {stop.dateStr} · {stop.item.time}
-            </div>
-            <div className="text-sm font-extrabold leading-snug">
-              {stop.item.title}
-            </div>
-            {stop.item.memo && (
-              <p className="text-xs text-[#4E5968] leading-relaxed">
-                {stop.item.memo}
-              </p>
-            )}
-            {linkedCost && (
-              <div className="text-xs font-bold text-[#3182F6]">
-                연결 비용: {linkedCost}
-              </div>
-            )}
-            <a
-              href={getGoogleMapsDirectionsUrl(
-                stop.item.lat,
-                stop.item.lng,
-                stop.item.title
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#3182F6] hover:underline pt-0.5"
-            >
-              <span>Google 지도 길찾기</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-        </InfoWindow>
-      )}
-    </>
-  );
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 export function HawaiiTripMap({ tall = false }: { tall?: boolean }) {
-  const {
-    state,
-    selectedDay,
-    focusedItemId,
-    setFocusedItemId,
-  } = useTrip();
+  const { state, selectedDay, focusedItemId, setFocusedItemId } = useTrip();
 
-  const isLoaded = useApiIsLoaded();
-  const loadingStatus = useApiLoadingStatus();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const [regionOverride, setRegionOverride] = useState<{
     key: number;
     target: 'all' | 'bigisland' | 'oahu';
@@ -271,6 +65,11 @@ export function HawaiiTripMap({ tall = false }: { tall?: boolean }) {
     return list;
   }, [state.days, selectedDay]);
 
+  const focusedStop = useMemo(
+    () => visibleStops.find((s) => s.item.id === focusedItemId) || null,
+    [visibleStops, focusedItemId]
+  );
+
   const linkedCostForStop = useCallback(
     (itemId: string) => {
       const matched = state.expenses.filter((e) => e.linkedItemId === itemId);
@@ -289,11 +88,160 @@ export function HawaiiTripMap({ tall = false }: { tall?: boolean }) {
       ? null
       : state.days.find((d) => d.day === selectedDay) || null;
 
+  // Initialize Leaflet map once
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, {
+      center: HAWAII_OVERVIEW.center,
+      zoom: HAWAII_OVERVIEW.zoom,
+      zoomControl: true,
+      attributionControl: true,
+    });
+
+    const osmLayer = L.tileLayer(
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }
+    ).addTo(map);
+
+    let switchedToFallback = false;
+    osmLayer.on('tileerror', () => {
+      if (switchedToFallback || !mapRef.current) return;
+      switchedToFallback = true;
+      map.removeLayer(osmLayer);
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: '&copy; Esri, OpenStreetMap contributors',
+          maxZoom: 19,
+        }
+      ).addTo(map);
+    });
+
+    const group = L.layerGroup().addTo(map);
+
+    map.on('click', () => {
+      setFocusedItemId(null);
+    });
+
+    mapRef.current = map;
+    layerGroupRef.current = group;
+
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(el);
+
+    return () => {
+      ro.disconnect();
+      map.remove();
+      mapRef.current = null;
+      layerGroupRef.current = null;
+    };
+  }, [setFocusedItemId]);
+
+  // Render markers and route polyline
+  useEffect(() => {
+    const group = layerGroupRef.current;
+    if (!group) return;
+
+    group.clearLayers();
+
+    if (selectedDay !== 'all' && visibleStops.length >= 2) {
+      const routeColor =
+        selectedDayObj?.island === 'oahu' ? '#00B894' : '#3182F6';
+      L.polyline(
+        visibleStops.map((s) => [s.item.lat, s.item.lng] as [number, number]),
+        {
+          color: routeColor,
+          weight: 3,
+          opacity: 0.85,
+          dashArray: '6, 8',
+        }
+      ).addTo(group);
+    }
+
+    visibleStops.forEach((stop) => {
+      const isFocused = focusedItemId === stop.item.id;
+      const pinBg = stop.island === 'bigisland' ? '#3182F6' : '#00B894';
+      const label =
+        selectedDay === 'all' ? `D${stop.day}` : String(stop.orderInDay);
+      const size = isFocused ? 34 : 28;
+      const fontSize = label.startsWith('D') ? 10 : 12;
+
+      const icon = L.divIcon({
+        className: 'custom-hawaii-pin',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${pinBg};color:#fff;font-weight:800;font-size:${fontSize}px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 10px rgba(25,31,40,0.28);transform:${
+          isFocused ? 'scale(1.12)' : 'scale(1)'
+        };transition:transform 0.15s ease;">${escapeHtml(label)}</div>`,
+      });
+
+      const marker = L.marker([stop.item.lat, stop.item.lng], {
+        icon,
+        title: stop.item.title,
+        zIndexOffset: isFocused ? 500 : stop.orderInDay,
+      });
+
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        setFocusedItemId(stop.item.id);
+      });
+
+      marker.addTo(group);
+    });
+  }, [visibleStops, selectedDay, selectedDayObj, focusedItemId, setFocusedItemId]);
+
+  // Fit bounds or focus selected stop
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (focusedItemId) {
+      const target = visibleStops.find((s) => s.item.id === focusedItemId);
+      if (target) {
+        map.flyTo([target.item.lat, target.item.lng], 14, { duration: 0.45 });
+        return;
+      }
+    }
+
+    if (visibleStops.length === 0) return;
+
+    const bounds = L.latLngBounds(
+      visibleStops.map((s) => [s.item.lat, s.item.lng] as [number, number])
+    );
+    map.fitBounds(bounds, {
+      padding: [38, 38],
+      maxZoom: selectedDay === 'all' ? 8 : 13,
+      animate: true,
+    });
+  }, [visibleStops, selectedDay, focusedItemId]);
+
+  // Handle region quick buttons
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !regionOverride) return;
+    if (regionOverride.target === 'bigisland') {
+      map.flyTo([19.62, -155.62], 9, { duration: 0.45 });
+    } else if (regionOverride.target === 'oahu') {
+      map.flyTo([21.36, -157.84], 11, { duration: 0.45 });
+    } else {
+      map.flyTo(HAWAII_OVERVIEW.center, HAWAII_OVERVIEW.zoom, { duration: 0.45 });
+    }
+  }, [regionOverride]);
+
   const mapHeightClass = tall
     ? 'h-[420px] sm:h-[480px] lg:h-[520px]'
     : 'h-[280px] sm:h-[340px] lg:h-[520px]';
 
-  const hasKey = Boolean(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
+  const focusedLinkedCost = focusedStop
+    ? linkedCostForStop(focusedStop.item.id)
+    : null;
 
   return (
     <div className="bg-white rounded-2xl border border-[#E5E8EB] p-3.5">
@@ -349,83 +297,61 @@ export function HawaiiTripMap({ tall = false }: { tall?: boolean }) {
       <div
         className={`w-full ${mapHeightClass} rounded-xl overflow-hidden border border-[#E5E8EB] bg-[#F2F4F6] relative`}
       >
-        {!hasKey ? (
-          <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center">
-            <MapPin className="w-8 h-8 text-[#8B95A1] mb-2" />
-            <p className="text-sm font-bold text-[#191F28]">
-              Google Maps API 키가 설정되지 않았습니다
-            </p>
-            <p className="text-xs text-[#4E5968] mt-1">
-              우측 상단 설정에서 Google Maps를 활성화해 주세요.
-            </p>
-          </div>
-        ) : loadingStatus === APILoadingStatus.FAILED ||
-          loadingStatus === APILoadingStatus.AUTH_FAILURE ? (
-          <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center">
-            <MapPin className="w-8 h-8 text-[#F04452] mb-2" />
-            <p className="text-sm font-bold text-[#191F28]">
-              지도를 불러오는 중 오류가 발생했습니다
-            </p>
-            <p className="text-xs text-[#4E5968] mt-1">
-              네트워크 연결 또는 API 키 할당량을 확인해 주세요.
-            </p>
-          </div>
-        ) : (
-          <GoogleMap
-            mapId="DEMO_MAP_ID"
-            defaultCenter={HAWAII_OVERVIEW.center}
-            defaultZoom={HAWAII_OVERVIEW.zoom}
-            gestureHandling="greedy"
-            disableDefaultUI={false}
-            mapTypeControl={false}
-            streetViewControl={false}
-            fullscreenControl={false}
-            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-            style={{ width: '100%', height: '100%' }}
-            onClick={() => setFocusedItemId(null)}
-          >
-            {isLoaded && (
-              <>
-                <MapViewportController
-                  stops={visibleStops}
-                  selectedDay={selectedDay}
-                  focusedItemId={focusedItemId}
-                  regionOverride={regionOverride}
-                />
+        <div ref={containerRef} className="w-full h-full" />
 
-                <RoutePolylineLayer
-                  stops={visibleStops}
-                  color={
-                    selectedDayObj?.island === 'oahu' ? '#00B894' : '#3182F6'
-                  }
-                  visible={selectedDay !== 'all'}
-                />
+        {focusedStop && (
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 z-[400] bg-white/98 backdrop-blur-sm rounded-2xl border border-[#E5E8EB] shadow-lg p-3.5 space-y-1.5 text-[#191F28]">
+            <div className="flex items-start justify-between gap-2">
+              <div
+                className="text-[11px] font-bold"
+                style={{
+                  color:
+                    focusedStop.island === 'bigisland' ? '#3182F6' : '#00B894',
+                }}
+              >
+                Day {focusedStop.day} · {focusedStop.dateStr} ·{' '}
+                {focusedStop.item.time}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFocusedItemId(null)}
+                className="p-0.5 text-[#8B95A1] hover:text-[#191F28] rounded"
+                aria-label="장소 정보 닫기"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-                {visibleStops.map((stop) => {
-                  const isFocused = focusedItemId === stop.item.id;
-                  const pinBg =
-                    stop.island === 'bigisland' ? '#3182F6' : '#00B894';
-                  const label =
-                    selectedDay === 'all'
-                      ? `D${stop.day}`
-                      : String(stop.orderInDay);
+            <div className="text-sm font-extrabold leading-snug">
+              {focusedStop.item.title}
+            </div>
 
-                  return (
-                    <StopMarker
-                      key={stop.item.id}
-                      stop={stop}
-                      isFocused={isFocused}
-                      label={label}
-                      pinBg={pinBg}
-                      linkedCost={linkedCostForStop(stop.item.id)}
-                      onSelect={() => setFocusedItemId(stop.item.id)}
-                      onClose={() => setFocusedItemId(null)}
-                    />
-                  );
-                })}
-              </>
+            {focusedStop.item.memo && (
+              <p className="text-xs text-[#4E5968] leading-relaxed line-clamp-2">
+                {focusedStop.item.memo}
+              </p>
             )}
-          </GoogleMap>
+
+            {focusedLinkedCost && (
+              <div className="text-xs font-bold text-[#3182F6]">
+                연결 비용: {focusedLinkedCost}
+              </div>
+            )}
+
+            <a
+              href={getGoogleMapsDirectionsUrl(
+                focusedStop.item.lat,
+                focusedStop.item.lng,
+                focusedStop.item.title
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#3182F6] hover:underline pt-0.5"
+            >
+              <span>Google 지도 길찾기</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         )}
       </div>
 

@@ -74,3 +74,13 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
+
+.custom-hawaii-pin {
+  background: transparent;
+  border: none;
+}
