@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'hyoleen123@gmail.com';
+    }
+
+    function isValidRentalCar(car) {
+      return car is map
+        && car.keys().hasAll(['status', 'model', 'company', 'driver', 'memo'])
+        && car.keys().hasOnly(['status', 'model', 'company', 'driver', 'memo'])
+        && car.status in ['차종 미정', '확정']
+        && car.model is string && car.model.size() <= 120
+        && car.company is string && car.company.size() <= 160
+        && car.driver is string && car.driver.size() <= 160
+        && car.memo is string && car.memo.size() <= 1000;
+    }
+
+    function isValidTrip(data) {
+      return data is map
+        && data.keys().hasAll([
+          'ownerId', 'inviteCode', 'tripTitle', 'dateRangeLabel', 'exchangeRate',
+          'rentalCar', 'hotels', 'flights', 'days', 'expenses',
+          'blogClips', 'checklist', 'memos', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'inviteCode', 'tripTitle', 'dateRangeLabel', 'exchangeRate',
+          'rentalCar', 'hotels', 'flights', 'days', 'expenses',
+          'blogClips', 'checklist', 'memos', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.ownerId)
+        && data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 20
+        && data.tripTitle is string && data.tripTitle.size() >= 1 && data.tripTitle.size() <= 120
+        && data.dateRangeLabel is string && data.dateRangeLabel.size() <= 120
+        && data.exchangeRate is number && data.exchangeRate >= 100 && data.exchangeRate <= 10000
+        && isValidRentalCar(data.rentalCar)
+        && data.hotels is list && data.hotels.size() <= 20 && (data.hotels.size() == 0 || data.hotels[0] is map)
+        && data.flights is list && data.flights.size() <= 30 && (data.flights.size() == 0 || data.flights[0] is map)
+        && data.days is list && data.days.size() <= 31 && (data.days.size() == 0 || data.days[0] is map)
+        && data.expenses is list && data.expenses.size() <= 300 && (data.expenses.size() == 0 || data.expenses[0] is map)
+        && data.blogClips is list && data.blogClips.size() <= 200 && (data.blogClips.size() == 0 || data.blogClips[0] is map)
+        && data.checklist is list && data.checklist.size() <= 200 && (data.checklist.size() == 0 || data.checklist[0] is map)
+        && data.memos is list && data.memos.size() <= 200 && (data.memos.size() == 0 || data.memos[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidId(data.updatedBy);
+    }
+
+    match /trips/{tripId} {
+      allow list: if false;
+
+      // Single shared family trip document accessible directly via app link (no PII stored)
+      allow get: if isValidId(tripId) && tripId == 'hawaii-mom-2027';
+
+      allow create: if isValidId(tripId)
+        && tripId == 'hawaii-mom-2027'
+        && isValidTrip(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(tripId)
+        && tripId == 'hawaii-mom-2027'
+        && isValidTrip(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tripTitle', 'dateRangeLabel', 'exchangeRate',
+          'rentalCar', 'hotels', 'flights', 'days', 'expenses',
+          'blogClips', 'checklist', 'memos', 'updatedAt', 'updatedBy'
+        ]);
+
+      allow delete: if isValidId(tripId) && isBootstrappedAdmin();
+    }
+  }
+}

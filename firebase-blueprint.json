@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "Trip": {
+      "title": "Trip",
+      "description": "Shared family Hawaii 7-night 8-day trip plan, itinerary, bookings, budget, clips, checklist, and memos.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the trip owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "Family join code for invited members",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "tripTitle": {
+          "type": "string",
+          "description": "Display title of the trip",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dateRangeLabel": {
+          "type": "string",
+          "description": "Human-readable travel dates",
+          "maxLength": 120
+        },
+        "exchangeRate": {
+          "type": "number",
+          "description": "KRW per 1 USD exchange rate"
+        },
+        "rentalCar": {
+          "type": "object",
+          "description": "Big Island rental car details"
+        },
+        "hotels": {
+          "type": "array",
+          "description": "Booked hotel items"
+        },
+        "flights": {
+          "type": "array",
+          "description": "Flight segments"
+        },
+        "days": {
+          "type": "array",
+          "description": "8-day itinerary schedules and places"
+        },
+        "expenses": {
+          "type": "array",
+          "description": "Budget and expense entries"
+        },
+        "blogClips": {
+          "type": "array",
+          "description": "Saved blog URLs and research notes"
+        },
+        "checklist": {
+          "type": "array",
+          "description": "Packing and preparation checklist items"
+        },
+        "memos": {
+          "type": "array",
+          "description": "General trip notes"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of user who performed the last update",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "ownerId",
+        "inviteCode",
+        "tripTitle",
+        "dateRangeLabel",
+        "exchangeRate",
+        "rentalCar",
+        "hotels",
+        "flights",
+        "days",
+        "expenses",
+        "blogClips",
+        "checklist",
+        "memos",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/trips/{tripId}": {
+      "schema": {
+        "$ref": "#/entities/Trip"
+      },
+      "description": "Shared family Hawaii trip document synced in real time across devices."
+    }
+  }
+}

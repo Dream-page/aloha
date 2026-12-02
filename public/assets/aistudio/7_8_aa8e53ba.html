@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>엄마와 하와이 7박 8일 힐링 여행 플래너</title>
+
+  <!-- Pretendard 폰트 (토스 UI 스타일의 깔끔하고 가독성 높은 한글 폰트) -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Leaflet Map CSS & JS (API 키 없이 안정적으로 작동하는 인터랙티브 지도) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            toss: {
+              bg: '#F2F4F6',
+              card: '#FFFFFF',
+              blue: '#3182F6',
+              blueDark: '#1B64DA',
+              blueLight: '#E8F3FF',
+              text: '#191F28',
+              sub: '#4E5968',
+              muted: '#8B95A1',
+              border: '#E5E8EB',
+              green: '#00B894',
+              greenLight: '#E6F8F3',
+              amber: '#F59E0B',
+              amberLight: '#FEF3C7',
+              red: '#F04452',
+              redLight: '#FFEBEE'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F2F4F6;
+      color: #191F28;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+    }
+
+    /* 가로 스크롤바 숨김 처리 (모바일 날짜 탭 등) */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 토스 스타일 부드러운 카드 그림자 */
+    .toss-card {
+      background: #FFFFFF;
+      border-radius: 22px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(229, 232, 235, 0.6);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .toss-btn {
+      transition: all 0.15s ease;
+    }
+    .toss-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Leaflet 커스텀 핀 스타일 */
+    .custom-map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #FFFFFF;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Leaflet 팝업 폰트 통일 */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      font-family: 'Pretendard', sans-serif;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px;
+      line-height: 1.45;
+    }
+
+    /* 모달 애니메이션 */
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-animate {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- 상단 고정 헤더 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-toss-border">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-toss-blueLight text-toss-blueDark">
+            2027.01.03 – 01.10 (7박 8일)
+          </span>
+          <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-toss-greenLight text-toss-green">
+            모녀 힐링 여행 🌺
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5 mt-1">
+          <h1 id="tripTitleDisplay" class="text-lg sm:text-xl font-extrabold text-toss-text truncate">
+            엄마와 하와이 힐링 여행
+          </h1>
+          <button onclick="openTitleModal()" class="p-1 text-toss-muted hover:text-toss-text rounded-lg" title="여행 제목 수정">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 엄마에게 공유하기 버튼 -->
+      <button onclick="openShareModal()" class="toss-btn shrink-0 inline-flex items-center gap-1.5 bg-toss-blue hover:bg-toss-blueDark text-white font-bold text-sm px-4 py-2.5 rounded-2xl shadow-sm">
+        <i data-lucide="share-2" class="w-4 h-4"></i>
+        <span>엄마에게 공유</span>
+      </button>
+    </div>
+
+    <!-- 메인 4단 네비게이션 탭 -->
+    <nav class="max-w-5xl mx-auto px-4 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-t border-gray-100">
+      <button onclick="switchMainTab('itinerary')" id="tab-itinerary" class="main-tab relative py-3 px-3 sm:px-4 text-sm sm:text-base font-bold text-toss-blue whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="map-pin" class="w-4 h-4"></i>
+        <span>일정 · 지도</span>
+        <span class="tab-indicator absolute bottom-0 left-2 right-2 h-[3px] bg-toss-blue rounded-full"></span>
+      </button>
+      <button onclick="switchMainTab('bookings')" id="tab-bookings" class="main-tab relative py-3 px-3 sm:px-4 text-sm sm:text-base font-semibold text-toss-sub hover:text-toss-text whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="plane" class="w-4 h-4"></i>
+        <span>항공 · 숙소 · 렌트</span>
+        <span class="tab-indicator hidden absolute bottom-0 left-2 right-2 h-[3px] bg-toss-blue rounded-full"></span>
+      </button>
+      <button onclick="switchMainTab('budget')" id="tab-budget" class="main-tab relative py-3 px-3 sm:px-4 text-sm sm:text-base font-semibold text-toss-sub hover:text-toss-text whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        <span>비용 · 가계부</span>
+        <span class="tab-indicator hidden absolute bottom-0 left-2 right-2 h-[3px] bg-toss-blue rounded-full"></span>
+      </button>
+      <button onclick="switchMainTab('checklist')" id="tab-checklist" class="main-tab relative py-3 px-3 sm:px-4 text-sm sm:text-base font-semibold text-toss-sub hover:text-toss-text whitespace-nowrap flex items-center gap-1.5">
+        <i data-lucide="check-square" class="w-4 h-4"></i>
+        <span>준비물 · 메모</span>
+        <span class="tab-indicator hidden absolute bottom-0 left-2 right-2 h-[3px] bg-toss-blue rounded-full"></span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+    <!-- 상단 핵심 요약 4카드 (한눈에 보는 여행 브리핑) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div onclick="switchMainTab('bookings')" class="toss-card p-4 cursor-pointer hover:border-toss-blue/40">
+        <div class="flex items-center justify-between text-xs font-semibold text-toss-muted mb-1">
+          <span>항공 일정</span>
+          <span class="text-toss-blue">4구간</span>
+        </div>
+        <div class="text-sm sm:text-base font-bold text-toss-text truncate">인천 ↔ 호놀룰루·코나</div>
+        <div class="text-xs text-toss-sub mt-0.5 truncate">1/3(일) 도착 · 1/10(일) 귀국</div>
+      </div>
+
+      <div onclick="switchMainTab('bookings')" class="toss-card p-4 cursor-pointer hover:border-toss-blue/40">
+        <div class="flex items-center justify-between text-xs font-semibold text-toss-muted mb-1">
+          <span>확정 숙소</span>
+          <span class="text-toss-green">총 7박</span>
+        </div>
+        <div class="text-sm sm:text-base font-bold text-toss-text truncate">아웃리거 4박 · 홀리데이인 3박</div>
+        <div class="text-xs text-toss-sub mt-0.5 truncate">코나 1/3~7 · 와이키키 1/7~10</div>
+      </div>
+
+      <div onclick="switchMainTab('bookings')" class="toss-card p-4 cursor-pointer hover:border-toss-amber/50">
+        <div class="flex items-center justify-between text-xs font-semibold text-toss-muted mb-1">
+          <span>빅아일랜드 이동</span>
+          <span id="summaryCarBadge" class="px-1.5 py-0.5 rounded bg-toss-amberLight text-toss-amber font-bold">차종 미정</span>
+        </div>
+        <div id="summaryCarText" class="text-sm sm:text-base font-bold text-toss-text truncate">렌터카 예정 (엄마 운전)</div>
+        <div class="text-xs text-toss-sub mt-0.5 truncate">오아후는 우버·셔틀 이용</div>
+      </div>
+
+      <div onclick="switchMainTab('budget')" class="toss-card p-4 cursor-pointer hover:border-toss-blue/40">
+        <div class="flex items-center justify-between text-xs font-semibold text-toss-muted mb-1">
+          <span>총 예상 비용 (2인)</span>
+          <span class="text-toss-blue">수정 가능</span>
+        </div>
+        <div id="summaryTotalBudget" class="text-sm sm:text-base font-extrabold text-toss-blue truncate">0원</div>
+        <div id="summaryPerPersonBudget" class="text-xs text-toss-sub mt-0.5 truncate">1인당 0원</div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 1: 일정 · 지도 (트리플 스타일 타임라인 + 인터랙티브 지도)
+    ========================================================== -->
+    <section id="view-itinerary" class="space-y-4">
+      <!-- 날짜 선택 알약(Pill) 바 -->
+      <div class="toss-card p-3 flex items-center justify-between gap-2">
+        <div id="daySelectorBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <!-- JS로 날짜 버튼 렌더링 -->
+        </div>
+        <button onclick="openScheduleModal()" class="toss-btn shrink-0 inline-flex items-center gap-1 bg-toss-blueLight hover:bg-toss-blue hover:text-white text-toss-blueDark font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>일정 추가</span>
+        </button>
+      </div>
+
+      <!-- 지도 + 타임라인 반응형 2단 레이아웃 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        
+        <!-- 지도 영역 (데스크톱에서 우측 고정, 모바일에서 상단 배치) -->
+        <div class="lg:col-span-5 lg:sticky lg:top-[126px] order-1 lg:order-2 space-y-3">
+          <div class="toss-card p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-toss-blue"></span>
+                <h2 class="text-sm font-bold text-toss-text">동선 지도</h2>
+                <span id="mapRegionLabel" class="text-xs text-toss-muted font-medium">전체 코스</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="focusMapRegion('bigisland')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 hover:bg-toss-blueLight hover:text-toss-blueDark text-toss-sub transition">
+                  🌋 빅아일랜드
+                </button>
+                <button onclick="focusMapRegion('oahu')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 hover:bg-toss-greenLight hover:text-toss-green text-toss-sub transition">
+                  🏖️ 오아후
+                </button>
+              </div>
+            </div>
+            <!-- Leaflet Map Container -->
+            <div id="tripMap" class="w-full h-[260px] sm:h-[320px] lg:h-[420px] rounded-2xl overflow-hidden z-10 border border-gray-100"></div>
+            <p class="text-[11px] text-toss-muted mt-2 flex items-center justify-between">
+              <span>핀이나 일정을 누르면 위치 상세를 볼 수 있어요</span>
+              <span class="font-semibold text-toss-sub">● 빅아일랜드 / <span class="text-toss-green">● 오아후</span></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- 트리플 스타일 일정 타임라인 영역 -->
+        <div id="itineraryContainer" class="lg:col-span-7 order-2 lg:order-1 space-y-4">
+          <!-- JS로 일자별 타임라인 렌더링 -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: 항공 · 숙소 · 렌터카
+    ========================================================== -->
+    <section id="view-bookings" class="hidden space-y-5">
+      
+      <!-- 1. 렌터카 섹션 (차종 미정 선택 기능 포함) -->
+      <div class="toss-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-toss-amberLight text-toss-amber flex items-center justify-center">
+              <i data-lucide="car" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-toss-text">빅아일랜드 렌터카</h2>
+                <span id="carStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-toss-amberLight text-toss-amber">차종 미정</span>
+              </div>
+              <p class="text-xs sm:text-sm text-toss-sub">1/3(일) 코나 공항 픽업 → 1/7(목) 코나 공항 반납 (4일)</p>
+            </div>
+          </div>
+          <button onclick="openCarModal()" class="toss-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 hover:bg-gray-200 text-toss-text">
+            상세 수정
+          </button>
+        </div>
+
+        <div class="bg-toss-bg rounded-2xl p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div>
+              <span class="text-xs text-toss-muted block">선택 차종</span>
+              <strong id="carModelDisplay" class="text-base font-bold text-toss-text">미정 (추천 차종 비교 중)</strong>
+            </div>
+            <div>
+              <span class="text-xs text-toss-muted block">주 운전자 / 면허</span>
+              <strong id="carDriverDisplay" class="font-bold text-toss-text">엄마 (한국·국제면허증 필수)</strong>
+            </div>
+            <div>
+              <span class="text-xs text-toss-muted block">렌트 업체 / 예약번호</span>
+              <strong id="carCompanyDisplay" class="font-bold text-toss-text">예약 전 (알라모/허츠 추천)</strong>
+            </div>
+          </div>
+
+          <!-- G80 운전자 어머님 맞춤 원클릭 차종 선택 칩 -->
+          <div class="pt-2 border-t border-gray-200/80">
+            <p class="text-xs font-semibold text-toss-sub mb-2">💡 제네시스 G80 운전하시는 어머님 맞춤 추천 차종 (누르면 바로 반영돼요)</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="quickSelectCar('중형 SUV (투싼 / 스포티지급)', '확정')" class="toss-btn text-xs font-bold px-3 py-2 rounded-xl bg-white border border-gray-200 hover:border-toss-blue hover:text-toss-blue text-toss-text">
+                1순위 · 중형 SUV (투싼·스포티지)
+              </button>
+              <button onclick="quickSelectCar('풀사이즈 세단 (쏘나타 / K5급)', '확정')" class="toss-btn text-xs font-bold px-3 py-2 rounded-xl bg-white border border-gray-200 hover:border-toss-blue hover:text-toss-blue text-toss-text">
+                2순위 · 풀사이즈 세단 (쏘나타·K5)
+              </button>
+              <button onclick="quickSelectCar('미정 (현지 공항 직전 결정)', '차종 미정')" class="toss-btn text-xs font-semibold px-3 py-2 rounded-xl bg-white border border-gray-200 text-toss-muted hover:text-toss-text">
+                아직 미정으로 두기
+              </button>
+            </div>
+          </div>
+          <p id="carMemoDisplay" class="text-xs text-toss-sub bg-white/80 rounded-xl p-3">
+            ※ 오아후(1/7~1/10)는 렌트 없이 우버·와이키키 셔틀·도보로 이동합니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. 확정 숙소 2곳 -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-lg font-extrabold text-toss-text">숙소 정보 (총 7박)</h2>
+          <span class="text-xs text-toss-muted">체크인·예약번호를 수정할 수 있어요</span>
+        </div>
+        <div id="hotelsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 3. 항공 스케줄 (4구간) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-lg font-extrabold text-toss-text">항공 스케줄 (4구간)</h2>
+          <button onclick="openFlightModal()" class="toss-btn inline-flex items-center gap-1 text-xs font-bold text-toss-blue bg-toss-blueLight px-3 py-1.5 rounded-xl">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 구간 추가
+          </button>
+        </div>
+        <div id="flightsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================
+         TAB 3: 비용 · 가계부
+    ========================================================== -->
+    <section id="view-budget" class="hidden space-y-5">
+      
+      <!-- 총 비용 대시보드 카드 -->
+      <div class="toss-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold text-toss-blue bg-toss-blueLight px-2.5 py-1 rounded-full">2인 기준 실시간 합계</span>
+            <div class="mt-2 flex items-baseline gap-2">
+              <h2 id="budgetTotalMain" class="text-2xl sm:text-3xl font-extrabold text-toss-text">0원</h2>
+              <span id="budgetPerPersonMain" class="text-sm font-semibold text-toss-sub">(1인당 0원)</span>
+            </div>
+            <p id="budgetStatusSplit" class="text-xs text-toss-muted mt-1">확정 0원 · 예상 0원</p>
+          </div>
+          <button onclick="openBudgetModal()" class="toss-btn inline-flex items-center gap-1.5 bg-toss-blue hover:bg-toss-blueDark text-white font-bold text-sm px-4 py-2.5 rounded-2xl">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>비용 추가하기</span>
+          </button>
+        </div>
+
+        <!-- 카테고리별 비중 막대바 -->
+        <div class="mt-5">
+          <div id="budgetBarContainer" class="w-full h-3.5 rounded-full bg-gray-100 overflow-hidden flex gap-0.5"></div>
+          <div id="budgetLegendContainer" class="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-xs font-medium text-toss-sub"></div>
+        </div>
+      </div>
+
+      <!-- 비용 상세 내역 리스트 -->
+      <div class="toss-card p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base sm:text-lg font-extrabold text-toss-text">상세 지출 · 예산 내역</h3>
+          <span class="text-xs text-toss-muted">항목을 눌러 금액이나 확정 여부를 수정하세요</span>
+        </div>
+        <div id="budgetListContainer" class="divide-y divide-gray-100">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =========================================================
+         TAB 4: 준비물 · 메모
+    ========================================================== -->
+    <section id="view-checklist" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      
+      <!-- 좌측: 준비물 체크리스트 -->
+      <div class="lg:col-span-6 toss-card p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-extrabold text-toss-text">여행 준비물 체크리스트</h2>
+            <p id="checklistProgressText" class="text-xs text-toss-sub mt-0.5">0개 중 0개 완료</p>
+          </div>
+          <span id="checklistPercentBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-toss-blueLight text-toss-blue">0%</span>
+        </div>
+
+        <!-- 진행률 바 -->
+        <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+          <div id="checklistProgressBar" class="h-full bg-toss-blue rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- 빠른 추가 인풋 -->
+        <form onsubmit="handleAddChecklist(event)" class="flex gap-2">
+          <select id="newCheckCategory" class="bg-toss-bg text-xs font-bold text-toss-sub rounded-xl px-2.5 py-2.5 outline-none border border-transparent focus:border-toss-blue">
+            <option value="필수서류">필수서류</option>
+            <option value="의류·방한">의류·방한</option>
+            <option value="상비약·기타">상비약·기타</option>
+          </select>
+          <input id="newCheckInput" type="text" placeholder="챙길 준비물 입력 (예: 보조배터리)" class="flex-1 bg-toss-bg text-sm rounded-xl px-3.5 py-2.5 outline-none border border-transparent focus:border-toss-blue focus:bg-white" />
+          <button type="submit" class="toss-btn bg-toss-blue text-white font-bold text-sm px-4 py-2.5 rounded-xl shrink-0">
+            추가
+          </button>
+        </form>
+
+        <!-- 체크리스트 목록 -->
+        <div id="checklistItemsContainer" class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+          <!-- JS 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 우측: 엄마와 함께 보는 핵심 메모장 -->
+      <div class="lg:col-span-6 space-y-4">
+        <div class="toss-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold text-toss-text">핵심 여행 · 운전 메모장</h2>
+              <p class="text-xs text-toss-sub mt-0.5">현지 주의사항과 예약 팁을 정리해 두었어요</p>
+            </div>
+            <button onclick="openMemoModal()" class="toss-btn inline-flex items-center gap-1 bg-toss-blueLight text-toss-blueDark font-bold text-xs px-3.5 py-2 rounded-xl">
+              <i data-lucide="plus" class="w-4 h-4"></i> 새 메모
+            </button>
+          </div>
+
+          <div id="memosContainer" class="space-y-3">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       공용 모달 (일정 추가/수정, 항공/숙소/렌트 수정, 비용, 메모, 공유)
+  ========================================================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modalContent" class="modal-animate bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <!-- 동적으로 모달 내용 삽입 -->
+    </div>
+  </div>
+
+  <!-- 토스트 알림 (alert() 대체용) -->
+  <div id="toastBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-gray-900/95 text-white text-sm font-semibold px-5 py-3 rounded-2xl shadow-xl">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-toss-green"></i>
+    <span id="toastMessage">저장되었습니다</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 초기 여행 데이터 상태 (대화에서 결정된 모든 정보 반영)
+    // =========================================================================
+    const state = {
+      tripTitle: '엄마와 하와이 힐링 여행',
+      activeMainTab: 'itinerary',
+      selectedDay: 'all', // 'all' 또는 1~8
+
+      // 렌터카 정보 (빅아일랜드 1/3~1/7, 차종 미정)
+      rentalCar: {
+        status: '차종 미정',
+        model: '미정 (추천: 중형 SUV 투싼·스포티지 또는 풀사이즈 쏘나타·K5)',
+        company: '예약 전 (알라모 / 허츠 코나공항 지점 추천)',
+        pickup: '2027.01.03(일) 17:45 코나 공항(KOA)',
+        dropoff: '2027.01.07(목) 09:45 코나 공항(KOA)',
+        driver: '엄마 (한국 실물면허증 + 국제운전면허증 + 여권)',
+        memo: 'G80 운전 감각과 비슷한 중형 SUV 또는 풀사이즈 세단 권장. 오아후(1/7~10)는 렌트 없이 우버·셔틀 이용.'
+      },
+
+      // 숙소 정보 (아웃리거 4박, 홀리데이인 3박)
+      hotels: [
+        {
+          id: 'h1',
+          region: '빅아일랜드 · 코나',
+          badgeColor: 'blue',
+          name: '아웃리거 코나 리조트 앤 스파',
+          engName: 'Outrigger Kona Resort and Spa',
+          nights: '4박',
+          checkIn: '2027.01.03(일) 15:00',
+          checkOut: '2027.01.07(목) 11:00',
+          priceText: '약 120만 원 (리조트피·주차비 현장 별도 확인)',
+          perks: '리모델링 완료 오션뷰 · 매일 밤 리조트 내 만타레이(쥐가오리) 무료 관람',
+          memo: '근처 케아우호 쇼핑센터(차량 3분) KTA 마트에서 물·과일·간식 장보기 편리'
+        },
+        {
+          id: 'h2',
+          region: '오아후 · 와이키키',
+          badgeColor: 'green',
+          name: '홀리데이 인 익스프레스 와이키키',
+          engName: 'Holiday Inn Express Waikiki',
+          nights: '3박',
+          checkIn: '2027.01.07(목) 15:00',
+          checkOut: '2027.01.10(일) 11:00',
+          priceText: '약 96만 원 (조식 포함 · 퀸 베드 2개)',
+          perks: '무료 조식 라운지 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근',
+          memo: '무렌터카라 발렛 주차비 부담 제로! 금요일 힐튼 불꽃놀이 도보 10분 거리'
+        }
+      ],
+
+      // 항공 4구간 정보
+      flights: [
+        {
+          id: 'f1',
+          leg: '출국 국제선',
+          airline: '에어프레미아',
+          code: 'YP151',
+          from: '인천 (ICN)',
+          to: '호놀룰루 (HNL)',
+          date: '2027.01.03(일)',
+          time: '12:10 호놀룰루 도착',
+          memo: '미국 입국심사 및 수하물 수령 후 주내선 터미널 1 이동'
+        },
+        {
+          id: 'f2',
+          leg: '하와이 주내선 (가는편)',
+          airline: '알래스카 · 하와이안항공',
+          code: 'AS1168 (추천)',
+          from: '호놀룰루 (HNL T1)',
+          to: '코나 (KOA)',
+          date: '2027.01.03(일)',
+          time: '16:30 → 17:17 (47분)',
+          memo: '환승 여유 4시간 20분 확보 안전 스케줄 (위탁 수하물 첫 가방 $30)'
+        },
+        {
+          id: 'f3',
+          leg: '하와이 주내선 (오는편)',
+          airline: '알래스카 · 하와이안항공',
+          code: 'AS1067 (추천)',
+          from: '코나 (KOA)',
+          to: '호놀룰루 (HNL)',
+          date: '2027.01.07(목)',
+          time: '11:20 → 12:12 (52분)',
+          memo: '코나 공항 렌터카 반납 후 탑승 → 호놀룰루 도착 후 우버로 와이키키 이동'
+        },
+        {
+          id: 'f4',
+          leg: '귀국 국제선',
+          airline: '에어프레미아',
+          code: 'YP152',
+          from: '호놀룰루 (HNL)',
+          to: '인천 (ICN)',
+          date: '2027.01.10(일)',
+          time: '오후 출발 → 익일 인천 도착',
+          memo: '출발 3시간 전 우버로 공항 이동 (편도 약 25분 소요)'
+        }
+      ],
+
+      // 8일간 상세 일정 (좌표 및 이동 수단 포함)
+      days: [
+        {
+          day: 1,
+          dateStr: '1/3(일)',
+          island: 'bigisland',
+          title: '하와이 도착 & 코나 리조트 체크인',
+          subtitle: '무리가지 않고 첫날은 장보기와 만타레이 관람으로 가볍게',
+          items: [
+            { id: 'd1-1', time: '12:10', category: '이동', title: '호놀룰루 공항(HNL) 도착 & 입국심사', transport: '공항 내 점심 식사 및 터미널 1 환승 이동', memo: '입국심사 후 짐을 찾아 주내선 카운터에 재위탁', lat: 21.3187, lng: -157.9225 },
+            { id: 'd1-2', time: '17:17', category: '이동', title: '코나 공항(KOA) 도착 & 렌터카 픽업', transport: '🚗 공항 셔틀 → 렌터카 센터 (차종 미정)', memo: '시트·사이드미러·크루즈 컨트롤 작동법 먼저 점검하기', lat: 19.7388, lng: -156.0456 },
+            { id: 'd1-3', time: '18:30', category: '쇼핑', title: '케아우호 쇼핑센터 (KTA 마트 장보기)', transport: '🚗 렌터카 약 25분 이동', memo: '리조트 바로 옆 대형 마트에서 생수, 열대과일, 아침 간식 구입', lat: 19.5668, lng: -155.9575 },
+            { id: 'd1-4', time: '19:30', category: '숙소', title: '아웃리거 코나 체크인 & 만타레이 관람', transport: '🚗 렌터카 3분 이동', memo: '리조트 내 절벽 전망 데크에서 조명에 모여드는 쥐가오리 감상', lat: 19.5606, lng: -155.9628 }
+          ]
+        },
+        {
+          day: 2,
+          dateStr: '1/4(월)',
+          island: 'bigisland',
+          title: '코나 커피 농장 & 남부 해안 역사공원 드라이브',
+          subtitle: '이동 거리가 짧은 남부 코스로 어머님 운전 적응하기 좋은 날',
+          items: [
+            { id: 'd2-1', time: '09:30', category: '관광', title: '그린웰 팜스 (코나 커피 농장 산책)', transport: '🚗 리조트에서 남쪽으로 약 12분', memo: '100% 코나 커피 무료 시음 & 커피나무 산책로 구경', lat: 19.5208, lng: -155.9255 },
+            { id: 'd2-2', time: '11:30', category: '관광', title: '푸우호누아 오 호나우나우 국립역사공원', transport: '🚗 렌터카 약 20분 남하', memo: '야자수와 맑은 용암 해안이 어우러진 평탄한 산책 명소 (거북이 출몰)', lat: 19.4222, lng: -155.9108 },
+            { id: 'd2-3', time: '14:00', category: '맛집', title: '매직스 비치 그릴 (오션뷰 늦은 점심)', transport: '🚗 북쪽으로 약 25분 이동', memo: '화이트 샌즈 비치 파도 보며 휴식 후 리조트 복귀 낮잠', lat: 19.5936, lng: -155.9708 },
+            { id: 'd2-4', time: '17:00', category: '이벤트', title: '아웃리거 코나 피스트 & 파이어 루아우', transport: '🚶 리조트 내 이동 (운전 없음)', memo: '매주 월·목 리조트 내 진행 하와이 전통 공연 디너 (사전 예약 권장)', lat: 19.5606, lng: -155.9628 }
+          ]
+        },
+        {
+          day: 3,
+          dateStr: '1/5(화)',
+          island: 'bigisland',
+          title: '화산 국립공원 & 마우나케아 비지터센터',
+          subtitle: '대자연 하이라이트! 낮에 화산공원 후 해 지기 전 비지터센터 일몰 감상',
+          items: [
+            { id: 'd3-1', time: '08:30', category: '이동', title: '새들 로드(Hwy 200) 횡단 드라이브 출발', transport: '🚗 리조트 출발 → 약 2시간 15분 소요', memo: '탁 트인 왕복 2차선 직선도로, 중간 휴게 포인트에서 교대 휴식', lat: 19.6850, lng: -155.5500 },
+            { id: 'd3-2', time: '11:00', category: '관광', title: '하와이 화산 국립공원 (킬라우에아 분화구)', transport: '🚗 공원 내 드라이브 코스 (크레이터 림 드라이브)', memo: '비지터센터 → 스팀 벤트 → 할레마우마우 분화구 전망대 (겉옷 필수)', lat: 19.4295, lng: -155.2571 },
+            { id: 'd3-3', time: '16:15', category: '관광', title: '마우나케아 비지터센터 (해발 2,800m)', transport: '🚗 화산공원에서 약 1시간 20분 이동', memo: '일반 세단/SUV 진입 가능 구간! 구름 위 일몰 감상 후 너무 어두워지기 전 하산 권장', lat: 19.7600, lng: -155.4561 },
+            { id: 'd3-4', time: '19:30', category: '숙소', title: '아웃리거 코나 리조트 복귀 & 휴식', transport: '🚗 코나 방면 하산 약 1시간 15분', memo: '어두운 산길 조심 운전, 복귀 후 따뜻한 휴식', lat: 19.5606, lng: -155.9628 }
+          ]
+        },
+        {
+          day: 4,
+          dateStr: '1/6(수)',
+          island: 'bigisland',
+          title: '코나 시내 해안길 산책 & 선셋 디너',
+          subtitle: '전날 장거리 운전 피로를 푸는 여유로운 휴양과 바닷가 마을 산책',
+          items: [
+            { id: 'd4-1', time: '10:30', category: '숙소', title: '리조트 늦잠 & 오션프론트 수영장 휴식', transport: '🚶 리조트 단지 내 산책', memo: '발코니에서 바다 보며 코나 커피 한 잔의 여유', lat: 19.5606, lng: -155.9628 },
+            { id: 'd4-2', time: '15:00', category: '관광', title: '코나 시내 알리이 드라이브(Ali\'i Dr) 산책', transport: '🚗 북쪽으로 약 15분 이동', memo: '카마카호누 비치, 파머스마켓, 기념품 숍 평탄한 해안 산책', lat: 19.6392, lng: -155.9969 },
+            { id: 'd4-3', time: '17:15', category: '맛집', title: '코나 인 레스토랑 (일몰 명당 디너)', transport: '🚶 시내 해안길 도보 이동', memo: '일몰 45분 전 예약 추천, 수평선 혹등고래 물기둥 살펴보기', lat: 19.6388, lng: -155.9965 },
+            { id: 'd4-4', time: '19:00', category: '이벤트', title: '리조트 만타레이 생태 토크 & 마지막 야경', transport: '🚗 리조트 복귀 약 15분', memo: '수요일 저녁 Manta Center 설명 프로그램 및 짐 정리', lat: 19.5606, lng: -155.9628 }
+          ]
+        },
+        {
+          day: 5,
+          dateStr: '1/7(목)',
+          island: 'oahu',
+          title: '오아후 이동 & 와이키키 해변 첫 산책',
+          subtitle: '렌터카 반납 후 오아후 입성! 차 없이 가볍게 걷는 와이키키',
+          items: [
+            { id: 'd5-1', time: '09:30', category: '이동', title: '코나 공항(KOA) 렌터카 반납 & 탑승 수속', transport: '🚗 리조트 출발 약 25분 소요', memo: '주유소 들러 연료 채운 후 반납 (11:20 AS1067편 출발)', lat: 19.7388, lng: -156.0456 },
+            { id: 'd5-2', time: '12:12', category: '이동', title: '호놀룰루 공항 도착 → 와이키키 이동', transport: '🚕 우버(UberX) 약 25분 ($30~$38)', memo: '홀리데이 인 익스프레스 와이키키 짐 보관 또는 얼리 체크인 확인', lat: 21.2815, lng: -157.8322 },
+            { id: 'd5-3', time: '16:00', category: '관광', title: '포트 드루시 공원 & 와이키키 비치 산책', transport: '🚶 호텔에서 울창한 공원길 도보 8분', memo: '오르막 없는 평탄한 녹지 산책로를 따라 와이키키 해변 감상', lat: 21.2785, lng: -157.8345 },
+            { id: 'd5-4', time: '18:00', category: '맛집', title: '몽키포드 키친 와이키키 (오션뷰 저녁)', transport: '🚶 해변길 따라 도보 5분', memo: '화덕 피자와 생선 요리, 오픈테이블 사전 예약 추천', lat: 21.2775, lng: -157.8330 }
+          ]
+        },
+        {
+          day: 6,
+          dateStr: '1/8(금)',
+          island: 'oahu',
+          title: '쿠알로아 랜치 대자연 & 금요일 불꽃놀이',
+          subtitle: '셔틀버스로 편하게 다녀오는 웅장한 산맥 계곡과 밤바다 불꽃축제',
+          items: [
+            { id: 'd6-1', time: '07:30', category: '맛집', title: '호텔 5층 라운지 무료 조식', transport: '🚶 엘리베이터 이동', memo: '아침 식사 이동 부담 없이 든든하게 식사', lat: 21.2815, lng: -157.8322 },
+            { id: 'd6-2', time: '09:30', category: '관광', title: '쿠알로아 랜치 (무비 사이트 버스 투어)', transport: '🚌 와이키키 왕복 전용 셔틀 이용', memo: '걷지 않고 전용 버스로 웅장한 코올라우 산맥 계곡을 도는 90분 핵심 코스', lat: 21.5213, lng: -157.8373 },
+            { id: 'd6-3', time: '15:30', category: '숙소', title: '호텔 복귀 후 오후 휴식', transport: '🚌 셔틀 하차 후 도보 복귀', memo: '저녁 불꽃놀이 전까지 발 뻗고 충분한 휴식', lat: 21.2815, lng: -157.8322 },
+            { id: 'd6-4', time: '19:45', category: '이벤트', title: '힐튼 하와이안 빌리지 금요일 불꽃놀이', transport: '🚶 호텔에서 평탄한 길 도보 10분', memo: '매주 금요일 밤 열리는 무료 불꽃놀이! 19:20쯤 해변 자리 잡기', lat: 21.2825, lng: -157.8378 }
+          ]
+        },
+        {
+          day: 7,
+          dateStr: '1/9(토)',
+          island: 'oahu',
+          title: '토요 파머스마켓 · 식물원 · 알라모아나',
+          subtitle: '초록빛 열대 식물원 산책과 해변 공원 피크닉',
+          items: [
+            { id: 'd7-1', time: '08:30', category: '관광', title: 'KCC 토요 파머스마켓 구경', transport: '🚕 우버 약 12분 이동', memo: '신선한 열대과일, 코나 커피, 로컬 간식 맛보며 아침 산책', lat: 21.2673, lng: -157.8016 },
+            { id: 'd7-2', time: '10:30', category: '관광', title: '호오말루히아 식물원 (자연 힐링 산책)', transport: '🚕 우버 약 25분 이동 (입장 무료)', memo: '병풍처럼 펼쳐진 산맥 아래 호수와 열대 수목 산책 (가벼운 겉옷 지참)', lat: 21.3879, lng: -157.8069 },
+            { id: 'd7-3', time: '14:00', category: '쇼핑', title: '알라모아나 비치 파크 & 쇼핑센터', transport: '🚕 우버로 시내 복귀 약 25분', memo: '해변 공원 벤치 휴식 후 어머니 선물·쇼핑 (트롤리로 호텔 복귀 가능)', lat: 21.2899, lng: -157.8435 },
+            { id: 'd7-4', time: '17:30', category: '맛집', title: '하우 트리 (Hau Tree) 해변 선셋 디너', transport: '🚕 우버 약 10분 이동', memo: '카이마나 비치 바로 앞 야자수 아래 우아하고 조용한 마지막 밤 식사', lat: 21.2633, lng: -157.8219 }
+          ]
+        },
+        {
+          day: 8,
+          dateStr: '1/10(일)',
+          island: 'oahu',
+          title: '와이키키 마지막 아침 산책 & 귀국',
+          subtitle: '아쉬움을 달래는 바닷가 산책 후 여유로운 공항 이동',
+          items: [
+            { id: 'd8-1', time: '08:00', category: '맛집', title: '호텔 무료 조식 & 짐 최종 패킹', transport: '🚶 호텔 내 이동', memo: '액체류·기념품 위탁 수하물 정리 및 여권 재확인', lat: 21.2815, lng: -157.8322 },
+            { id: 'd8-2', time: '09:30', category: '관광', title: '와이키키 해변 & 포트 드루시 아침 산책', transport: '🚶 호텔 앞 도보 산책', memo: '하와이의 따뜻한 아침 공기와 야자수 풍경 사진 남기기', lat: 21.2785, lng: -157.8345 },
+            { id: 'd8-3', time: '11:00', category: '이동', title: '체크아웃 후 호놀룰루 공항(HNL) 이동', transport: '🚕 우버(UberX) 약 25분 ($30~$38)', memo: '면세점 구경 후 인천행 귀국편 탑승 (안전한 귀국!)', lat: 21.3187, lng: -157.9225 }
+          ]
+        }
+      ],
+
+      // 예상 및 확정 비용 내역 (단위: 원)
+      expenses: [
+        { id: 'e1', category: '숙소', title: '아웃리거 코나 리조트 (4박)', amount: 1200000, status: '확정', memo: '1/3~1/7 연박 기준 (현장 리조트피 별도)' },
+        { id: 'e2', category: '숙소', title: '홀리데이 인 익스프레스 와이키키 (3박)', amount: 960000, status: '확정', memo: '1/7~1/10 조식 포함 · 퀸 베드 2개' },
+        { id: 'e3', category: '항공', title: '인천 ↔ 호놀룰루 국제선 왕복 (2인)', amount: 2200000, status: '확정', memo: '에어프레미아 기준 (실제 결제금액으로 수정 가능)' },
+        { id: 'e4', category: '항공', title: '호놀룰루 ↔ 코나 주내선 왕복 (2인)', amount: 460000, status: '예상', memo: '수하물 1개 왕복($60) 포함 예상가' },
+        { id: 'e5', category: '교통·렌트', title: '빅아일랜드 렌터카 4일 + 주유비', amount: 480000, status: '예상', memo: '차종 미정 (중형 SUV/세단 풀보험 기준)' },
+        { id: 'e6', category: '교통·렌트', title: '오아후 우버 이동비 (공항 왕복 + 외곽)', amount: 220000, status: '예상', memo: '공항 왕복 + 식물원·파머스마켓 이동' },
+        { id: 'e7', category: '관광·투어', title: '쿠알로아 랜치 무비 투어 (2인·셔틀포함)', amount: 240000, status: '예상', memo: '와이키키 왕복 전용 셔틀 옵션 포함' },
+        { id: 'e8', category: '관광·투어', title: '화산 국립공원 입장료 & 리조트피 예비', amount: 280000, status: '예상', memo: '차량 입장료 $30 + 리조트피 현장 결제분' },
+        { id: 'e9', category: '식비·쇼핑', title: '현지 식비 · 카페 · 마트 장보기 (7박8일)', amount: 1100000, status: '예상', memo: '오아후 3박 조식 무료로 식비 절약' }
+      ],
+
+      // 준비물 체크리스트
+      checklist: [
+        { id: 'c1', category: '필수서류', text: '여권 (유효기간 6개월 이상) & ESTA 승인서 출력본', done: true },
+        { id: 'c2', category: '필수서류', text: '엄마 한국 실물 운전면허증 + 국제운전면허증 + 해외결제 신용카드', done: false },
+        { id: 'c3', category: '필수서류', text: '항공권 E-티켓 · 호텔 바우처 · 렌터카 예약 확인서', done: false },
+        { id: 'c4', category: '의류·방한', text: '경량 패딩 & 바람막이 (화산 국립공원·마우나케아 비지터센터 필수)', done: false },
+        { id: 'c5', category: '의류·방한', text: '긴바지 2벌 & 가디건 (저녁 바닷바람 및 실내 에어컨 대비)', done: false },
+        { id: 'c6', category: '의류·방한', text: '편한 운동화(산책·화산공원용) & 샌들/슬리퍼', done: false },
+        { id: 'c7', category: '의류·방한', text: '모자 · 선글라스 · 자외선 차단제 · 접이식 우산', done: false },
+        { id: 'c8', category: '상비약·기타', text: '어머니 평소 복용약 · 멀미약 · 소화제 · 진통제 · 밴드', done: false },
+        { id: 'c9', category: '상비약·기타', text: '110V 돼지코 어댑터 (2~3개) & 휴대폰 충전기 · 보조배터리', done: false },
+        { id: 'c10', category: '상비약·기타', text: '미국 팁용 1달러·5달러 소액 현금 & 트래블월렛/트래블로그 카드', done: false }
+      ],
+
+      // 핵심 여행 메모
+      memos: [
+        {
+          id: 'm1',
+          tag: '안전 운전 수칙',
+          tagColor: 'amber',
+          title: '엄마 빅아일랜드 운전 핵심 3가지',
+          content: '① 빨간 STOP 표지판에서는 차가 없어도 바퀴가 완전히 3초 멈춘 뒤 출발!\n② 빨간불 우회전 시에도 반드시 정지선 앞에 완전 정지 후 좌측 확인하고 진입.\n③ 빅아일랜드 외곽은 가로등이 전혀 없으므로 해 지기 전(오후 6시 반 전후) 리조트 복귀 권장.'
+        },
+        {
+          id: 'm2',
+          tag: '복장 · 날씨 팁',
+          tagColor: 'blue',
+          title: '1월 초 하와이 날씨 & 마우나케아 주의점',
+          content: '코나·와이키키 해변은 낮 26~27°C로 초여름처럼 쾌적하지만, 화산 국립공원은 서늘하고 비가 잦습니다. 마우나케아 비지터센터(2,800m)는 일몰 무렵 기온이 뚝 떨어지므로 반드시 경량 패딩과 긴바지를 챙기고 물을 자주 마셔주세요.'
+        },
+        {
+          id: 'm3',
+          tag: '놓치면 아쉬운 볼거리',
+          tagColor: 'green',
+          title: '아웃리거 만타레이 · 금요일 불꽃놀이 · 혹등고래',
+          content: '• 아웃리거 코나: 매일 밤 절벽 데크에서 쥐가오리 무료 관람 (수요일 18:15 생태 토크).\n• 1/8(금) 19:45: 힐튼 하와이안 빌리지 해변 무료 불꽃놀이 (호텔에서 도보 10분).\n• 1월은 혹등고래 회유 성수기라 해안 산책 중 수평선 물기둥을 자주 볼 수 있어요!'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. Leaflet 지도 초기화 및 업데이트 로직
+    // =========================================================================
+    let map = null;
+    let markersLayer = null;
+    let routeLine = null;
+
+    function initMap() {
+      try {
+        map = L.map('tripMap', {
+          zoomControl: true,
+          scrollWheelZoom: false
+        }).setView([20.45, -156.85], 7);
+
+        // 깔끔하고 밝은 CartoDB Positron 타일 (토스 UI와 조화)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 18
+        }).addTo(map);
+
+        markersLayer = L.layerGroup().addTo(map);
+        updateMapPins();
+      } catch (err) {
+        console.error('Map init error:', err);
+      }
+    }
+
+    function updateMapPins() {
+      if (!map || !markersLayer) return;
+      markersLayer.clearLayers();
+      if (routeLine) {
+        map.removeLayer(routeLine);
+        routeLine = null;
+      }
+
+      const targetDays = state.selectedDay === 'all'
+        ? state.days
+        : state.days.filter(d => d.day === state.selectedDay);
+
+      const latLngs = [];
+      let pinCounter = 1;
+
+      targetDays.forEach(dayObj => {
+        const pinColor = dayObj.island === 'bigisland' ? '#3182F6' : '#00B894';
+        dayObj.items.forEach(item => {
+          if (typeof item.lat === 'number' && typeof item.lng === 'number') {
+            const coord = [item.lat, item.lng];
+            latLngs.push(coord);
+
+            const labelNum = state.selectedDay === 'all' ? `D${dayObj.day}` : `${pinCounter}`;
+            const iconHtml = `<div class="custom-map-pin" style="background-color: ${pinColor};">${labelNum}</div>`;
+            const customIcon = L.divIcon({
+              html: iconHtml,
+              className: '',
+              iconSize: [30, 30],
+              iconAnchor: [15, 15],
+              popupAnchor: [0, -14]
+            });
+
+            const marker = L.marker(coord, { icon: customIcon });
+            marker.bindPopup(`
+              <div style="min-width: 170px;">
+                <div style="font-size: 11px; font-weight: 700; color: ${pinColor};">Day ${dayObj.day} (${dayObj.dateStr}) · ${item.time}</div>
+                <div style="font-size: 14px; font-weight: 800; color: #191F28; margin: 2px 0;">${escapeHtml(item.title)}</div>
+                <div style="font-size: 12px; color: #4E5968;">${escapeHtml(item.memo || '')}</div>
+              </div>
+            `);
+            markersLayer.addLayer(marker);
+            pinCounter++;
+          }
+        });
+      });
+
+      // 특정 하루를 선택했을 때는 동선 점선(Polyline) 연결
+      if (state.selectedDay !== 'all' && latLngs.length > 1) {
+        const dayObj = targetDays[0];
+        const lineColor = dayObj.island === 'bigisland' ? '#3182F6' : '#00B894';
+        routeLine = L.polyline(latLngs, {
+          color: lineColor,
+          weight: 3.5,
+          opacity: 0.75,
+          dashArray: '7, 7'
+        }).addTo(map);
+      }
+
+      if (latLngs.length > 0) {
+        const bounds = L.latLngBounds(latLngs);
+        map.fitBounds(bounds, { padding: [38, 38], maxZoom: state.selectedDay === 'all' ? 8 : 13 });
+      }
+
+      const labelEl = document.getElementById('mapRegionLabel');
+      if (labelEl) {
+        if (state.selectedDay === 'all') {
+          labelEl.textContent = '전체 코스 (빅아일랜드 · 오아후)';
+        } else {
+          const d = targetDays[0];
+          labelEl.textContent = `Day ${d.day} ${d.dateStr} (${d.island === 'bigisland' ? '빅아일랜드' : '오아후'})`;
+        }
+      }
+    }
+
+    function focusMapRegion(region) {
+      if (!map) return;
+      if (region === 'bigisland') {
+        map.setView([19.62, -155.62], 9);
+        document.getElementById('mapRegionLabel').textContent = '빅아일랜드 (코나 · 화산 · 마우나케아)';
+      } else if (region === 'oahu') {
+        map.setView([21.37, -157.84], 11);
+        document.getElementById('mapRegionLabel').textContent = '오아후 (와이키키 · 쿠알로아 · 식물원)';
+      }
+    }
+
+    function focusSingleLocation(lat, lng, title, sub) {
+      if (!map || !lat || !lng) return;
+      map.setView([lat, lng], 14, { animate: true });
+      L.popup()
+        .setLatLng([lat, lng])
+        .setContent(`
+          <div style="min-width: 160px;">
+            <div style="font-size: 13px; font-weight: 800; color: #191F28;">${escapeHtml(title)}</div>
+            <div style="font-size: 12px; color: #4E5968; margin-top: 2px;">${escapeHtml(sub || '')}</div>
+          </div>
+        `)
+        .openOn(map);
+    }
+
+    // =========================================================================
+    // 3. UI 렌더링 함수들
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('tripTitleDisplay').textContent = state.tripTitle;
+      renderTopSummary();
+      renderDaySelector();
+      renderItinerary();
+      renderBookings();
+      renderBudget();
+      renderChecklist();
+      renderMemos();
+      lucide.createIcons();
+    }
+
+    function renderTopSummary() {
+      const carBadge = document.getElementById('summaryCarBadge');
+      const carText = document.getElementById('summaryCarText');
+      if (state.rentalCar.status === '확정') {
+        carBadge.textContent = '차종 확정';
+        carBadge.className = 'px-1.5 py-0.5 rounded bg-toss-greenLight text-toss-green font-bold';
+        carText.textContent = state.rentalCar.model;
+      } else {
+        carBadge.textContent = '차종 미정';
+        carBadge.className = 'px-1.5 py-0.5 rounded bg-toss-amberLight text-toss-amber font-bold';
+        carText.textContent = '렌터카 예정 (엄마 운전)';
+      }
+
+      const total = state.expenses.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
+      document.getElementById('summaryTotalBudget').textContent = formatKRW(total);
+      document.getElementById('summaryPerPersonBudget').textContent = `1인당 ${formatKRW(Math.round(total / 2))}`;
+    }
+
+    function renderDaySelector() {
+      const bar = document.getElementById('daySelectorBar');
+      const allActive = state.selectedDay === 'all';
+      let html = `
+        <button onclick="selectDay('all')" class="toss-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ${allActive ? 'bg-toss-text text-white' : 'bg-toss-bg text-toss-sub hover:text-toss-text'}">
+          전체 (8일)
+        </button>
+      `;
+
+      state.days.forEach(d => {
+        const isActive = state.selectedDay === d.day;
+        const activeClass = d.island === 'bigisland'
+          ? 'bg-toss-blue text-white'
+          : 'bg-toss-green text-white';
+        html += `
+          <button onclick="selectDay(${d.day})" class="toss-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ${isActive ? activeClass : 'bg-toss-bg text-toss-sub hover:text-toss-text'}">
+            D${d.day} · ${d.dateStr}
+          </button>
+        `;
+      });
+      bar.innerHTML = html;
+    }
+
+    function selectDay(dayVal) {
+      state.selectedDay = dayVal;
+      renderDaySelector();
+      renderItinerary();
+      updateMapPins();
+      lucide.createIcons();
+    }
+
+    function getCategoryBadgeStyle(cat) {
+      const mapStyles = {
+        '관광': 'bg-toss-blueLight text-toss-blueDark',
+        '맛집': 'bg-orange-50 text-orange-600',
+        '숙소': 'bg-purple-50 text-purple-600',
+        '이동': 'bg-gray-100 text-toss-sub',
+        '쇼핑': 'bg-pink-50 text-pink-600',
+        '이벤트': 'bg-toss-greenLight text-toss-green'
+      };
+      return mapStyles[cat] || 'bg-gray-100 text-toss-sub';
+    }
+
+    function renderItinerary() {
+      const container = document.getElementById('itineraryContainer');
+      const targetDays = state.selectedDay === 'all'
+        ? state.days
+        : state.days.filter(d => d.day === state.selectedDay);
+
+      container.innerHTML = targetDays.map(dayObj => {
+        const isBigIsland = dayObj.island === 'bigisland';
+        const islandBadge = isBigIsland
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-toss-blueLight text-toss-blueDark">🌋 빅아일랜드 · 코나</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-toss-greenLight text-toss-green">🏖️ 오아후 · 와이키키</span>`;
+
+        const itemsHtml = dayObj.items.map((item, idx) => {
+          const isLast = idx === dayObj.items.length - 1;
+          const dotColor = isBigIsland ? 'bg-toss-blue' : 'bg-toss-green';
+
+          return `
+            <div class="relative pl-7 pb-5 ${isLast ? 'pb-1' : ''}">
+              <!-- 트리플 스타일 수직 타임라인 선 -->
+              ${!isLast ? `<div class="absolute left-[10px] top-6 bottom-0 w-[2px] bg-gray-200"></div>` : ''}
+              <!-- 번호 핀 -->
+              <div class="absolute left-0 top-1 w-[22px] h-[22px] rounded-full ${dotColor} text-white text-[11px] font-extrabold flex items-center justify-center shadow-sm">
+                ${idx + 1}
+              </div>
+
+              <!-- 일정 카드 -->
+              <div onclick="focusSingleLocation(${item.lat}, ${item.lng}, '${escapeAttr(item.title)}', '${escapeAttr(item.memo)}')" class="group bg-toss-bg/75 hover:bg-toss-blueLight/35 rounded-2xl p-3.5 sm:p-4 cursor-pointer transition border border-transparent hover:border-toss-blue/25">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-xs font-extrabold text-toss-text bg-white px-2 py-0.5 rounded-lg border border-gray-200/80">${escapeHtml(item.time)}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${getCategoryBadgeStyle(item.category)}">${escapeHtml(item.category)}</span>
+                    </div>
+                    <h4 class="text-sm sm:text-base font-bold text-toss-text pt-0.5">${escapeHtml(item.title)}</h4>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                    <button onclick="openScheduleModal(${dayObj.day}, '${item.id}')" class="p-1.5 rounded-lg text-toss-muted hover:text-toss-blue hover:bg-white" title="일정 수정">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="deleteScheduleItem(${dayObj.day}, '${item.id}')" class="p-1.5 rounded-lg text-toss-muted hover:text-toss-red hover:bg-white" title="일정 삭제">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+
+                ${item.memo ? `<p class="text-xs sm:text-sm text-toss-sub mt-1.5 leading-relaxed">${escapeHtml(item.memo)}</p>` : ''}
+                
+                ${item.transport ? `
+                  <div class="mt-2.5 inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-toss-sub bg-white px-2.5 py-1 rounded-xl border border-gray-100">
+                    <span>${escapeHtml(item.transport)}</span>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="toss-card p-5 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-4 mb-4 border-b border-gray-100">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-base sm:text-lg font-extrabold text-toss-text">Day ${dayObj.day} · ${dayObj.dateStr}</span>
+                  ${islandBadge}
+                </div>
+                <h3 class="text-sm sm:text-base font-bold text-toss-sub">${escapeHtml(dayObj.title)}</h3>
+                <p class="text-xs text-toss-muted mt-0.5">${escapeHtml(dayObj.subtitle)}</p>
+              </div>
+              <button onclick="openScheduleModal(${dayObj.day})" class="toss-btn text-xs font-bold text-toss-blue bg-toss-blueLight hover:bg-toss-blue hover:text-white px-3 py-1.5 rounded-xl">
+                + 장소 추가
+              </button>
+            </div>
+            <div>
+              ${itemsHtml.length > 0 ? itemsHtml : '<p class="text-sm text-toss-muted py-4 text-center">등록된 일정이 없습니다. 우측 상단에서 장소를 추가해보세요.</p>'}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderBookings() {
+      // 렌터카 반영
+      const carStatusBadge = document.getElementById('carStatusBadge');
+      if (state.rentalCar.status === '확정') {
+        carStatusBadge.textContent = '차종 확정';
+        carStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-toss-greenLight text-toss-green';
+      } else {
+        carStatusBadge.textContent = '차종 미정';
+        carStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-toss-amberLight text-toss-amber';
+      }
+      document.getElementById('carModelDisplay').textContent = state.rentalCar.model;
+      document.getElementById('carDriverDisplay').textContent = state.rentalCar.driver;
+      document.getElementById('carCompanyDisplay').textContent = state.rentalCar.company;
+      document.getElementById('carMemoDisplay').textContent = `※ ${state.rentalCar.memo}`;
+
+      // 숙소 카드 렌더링
+      const hotelsEl = document.getElementById('hotelsContainer');
+      hotelsEl.innerHTML = state.hotels.map(h => {
+        const isBlue = h.badgeColor === 'blue';
+        return `
+          <div class="toss-card p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isBlue ? 'bg-toss-blueLight text-toss-blueDark' : 'bg-toss-greenLight text-toss-green'}">
+                  ${escapeHtml(h.region)} · ${escapeHtml(h.nights)}
+                </span>
+                <button onclick="openHotelModal('${h.id}')" class="text-xs font-bold text-toss-sub hover:text-toss-blue px-2.5 py-1 rounded-lg bg-gray-100">
+                  수정
+                </button>
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-toss-text">${escapeHtml(h.name)}</h3>
+              <p class="text-xs text-toss-muted">${escapeHtml(h.engName)}</p>
+
+              <div class="grid grid-cols-2 gap-2 mt-3.5 bg-toss-bg p-3 rounded-2xl text-xs">
+                <div>
+                  <span class="text-toss-muted block">체크인</span>
+                  <strong class="text-toss-text font-bold">${escapeHtml(h.checkIn)}</strong>
+                </div>
+                <div>
+                  <span class="text-toss-muted block">체크아웃</span>
+                  <strong class="text-toss-text font-bold">${escapeHtml(h.checkOut)}</strong>
+                </div>
+              </div>
+
+              <div class="mt-3 space-y-1.5 text-xs sm:text-sm">
+                <p class="font-bold text-toss-blue">${escapeHtml(h.priceText)}</p>
+                <p class="text-toss-sub">✨ ${escapeHtml(h.perks)}</p>
+                <p class="text-toss-muted text-xs">💡 ${escapeHtml(h.memo)}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 항공 카드 렌더링
+      const flightsEl = document.getElementById('flightsContainer');
+      flightsEl.innerHTML = state.flights.map(f => `
+        <div class="toss-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-toss-blueLight text-toss-blueDark">${escapeHtml(f.leg)}</span>
+            <div class="flex items-center gap-1">
+              <button onclick="openFlightModal('${f.id}')" class="text-xs font-bold text-toss-sub hover:text-toss-blue px-2.5 py-1 rounded-lg bg-gray-100">수정</button>
+              <button onclick="deleteFlight('${f.id}')" class="p-1 text-toss-muted hover:text-toss-red rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div>
+              <div class="text-base sm:text-lg font-extrabold text-toss-text">${escapeHtml(f.from)}</div>
+              <div class="text-xs text-toss-muted mt-0.5">${escapeHtml(f.date)}</div>
+            </div>
+            <div class="flex flex-col items-center px-2">
+              <span class="text-[11px] font-bold text-toss-blue">${escapeHtml(f.airline)} · ${escapeHtml(f.code)}</span>
+              <div class="w-20 h-[2px] bg-gray-200 my-1.5 relative">
+                <span class="absolute -top-2 left-1/2 -translate-x-1/2 text-xs">✈️</span>
+              </div>
+              <span class="text-xs font-bold text-toss-text">${escapeHtml(f.time)}</span>
+            </div>
+            <div class="text-right">
+              <div class="text-base sm:text-lg font-extrabold text-toss-text">${escapeHtml(f.to)}</div>
+              <div class="text-xs text-toss-muted mt-0.5">도착지</div>
+            </div>
+          </div>
+
+          ${f.memo ? `<p class="text-xs text-toss-sub bg-toss-bg px-3 py-2 rounded-xl">📌 ${escapeHtml(f.memo)}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderBudget() {
+      const total = state.expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const confirmedTotal = state.expenses.filter(i => i.status === '확정').reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const estimatedTotal = total - confirmedTotal;
+
+      document.getElementById('budgetTotalMain').textContent = formatKRW(total);
+      document.getElementById('budgetPerPersonMain').textContent = `(1인당 ${formatKRW(Math.round(total / 2))})`;
+      document.getElementById('budgetStatusSplit').textContent = `확정 결제 ${formatKRW(confirmedTotal)} · 현장/예상 ${formatKRW(estimatedTotal)}`;
+
+      // 카테고리 집계
+      const catColors = {
+        '숙소': '#3182F6',
+        '항공': '#00B894',
+        '교통·렌트': '#F59E0B',
+        '관광·투어': '#8B5CF6',
+        '식비·쇼핑': '#EC4899'
+      };
+      const catSums = {};
+      state.expenses.forEach(e => {
+        catSums[e.category] = (catSums[e.category] || 0) + Number(e.amount || 0);
+      });
+
+      const barEl = document.getElementById('budgetBarContainer');
+      const legendEl = document.getElementById('budgetLegendContainer');
+
+      if (total > 0) {
+        barEl.innerHTML = Object.entries(catSums).map(([cat, val]) => {
+          const pct = ((val / total) * 100).toFixed(1);
+          const color = catColors[cat] || '#8B95A1';
+          return `<div style="width: ${pct}%; background-color: ${color};" title="${cat}: ${formatKRW(val)} (${pct}%)"></div>`;
+        }).join('');
+
+        legendEl.innerHTML = Object.entries(catSums).map(([cat, val]) => {
+          const pct = Math.round((val / total) * 100);
+          const color = catColors[cat] || '#8B95A1';
+          return `
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${color};"></span>
+              <span>${cat} <strong class="text-toss-text">${formatKRW(val)}</strong> (${pct}%)</span>
+            </span>
+          `;
+        }).join('');
+      } else {
+        barEl.innerHTML = '';
+        legendEl.innerHTML = '<span>등록된 비용이 없습니다.</span>';
+      }
+
+      const listEl = document.getElementById('budgetListContainer');
+      listEl.innerHTML = state.expenses.map(item => {
+        const isConfirmed = item.status === '확정';
+        const color = catColors[item.category] || '#8B95A1';
+        return `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md text-white" style="background-color: ${color};">${escapeHtml(item.category)}</span>
+                <button onclick="toggleExpenseStatus('${item.id}')" class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isConfirmed ? 'bg-toss-greenLight text-toss-green' : 'bg-gray-100 text-toss-sub'}">
+                  ${escapeHtml(item.status)}
+                </button>
+                <span class="text-sm sm:text-base font-bold text-toss-text truncate">${escapeHtml(item.title)}</span>
+              </div>
+              ${item.memo ? `<p class="text-xs text-toss-muted mt-1 truncate">${escapeHtml(item.memo)}</p>` : ''}
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm sm:text-base font-extrabold text-toss-text">${formatKRW(item.amount)}</span>
+              <button onclick="openBudgetModal('${item.id}')" class="p-1.5 text-toss-muted hover:text-toss-blue rounded-lg bg-gray-50">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteExpense('${item.id}')" class="p-1.5 text-toss-muted hover:text-toss-red rounded-lg bg-gray-50">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderChecklist() {
+      const total = state.checklist.length;
+      const doneCount = state.checklist.filter(c => c.done).length;
+      const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+      document.getElementById('checklistProgressText').textContent = `총 ${total}개 중 ${doneCount}개 준비 완료`;
+      document.getElementById('checklistPercentBadge').textContent = `${pct}%`;
+      document.getElementById('checklistProgressBar').style.width = `${pct}%`;
+
+      const container = document.getElementById('checklistItemsContainer');
+      container.innerHTML = state.checklist.map(item => `
+        <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl ${item.done ? 'bg-gray-50' : 'bg-toss-bg/70 hover:bg-toss-blueLight/30'} transition">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}')" class="w-5 h-5 rounded-md accent-toss-blue cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold text-toss-muted block">${escapeHtml(item.category)}</span>
+              <span class="text-sm font-semibold ${item.done ? 'line-through text-toss-muted' : 'text-toss-text'}">${escapeHtml(item.text)}</span>
+            </div>
+          </label>
+          <button onclick="deleteChecklistItem('${item.id}')" class="p-1.5 text-toss-muted hover:text-toss-red rounded-lg shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderMemos() {
+      const container = document.getElementById('memosContainer');
+      const tagStyles = {
+        amber: 'bg-toss-amberLight text-toss-amber',
+        blue: 'bg-toss-blueLight text-toss-blueDark',
+        green: 'bg-toss-greenLight text-toss-green'
+      };
+
+      container.innerHTML = state.memos.map(m => `
+        <div class="bg-toss-bg/80 rounded-2xl p-4 space-y-2 border border-gray-100">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${tagStyles[m.tagColor] || tagStyles.blue}">${escapeHtml(m.tag)}</span>
+            <div class="flex items-center gap-1">
+              <button onclick="openMemoModal('${m.id}')" class="p-1 text-toss-muted hover:text-toss-blue rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              <button onclick="deleteMemo('${m.id}')" class="p-1 text-toss-muted hover:text-toss-red rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-toss-text">${escapeHtml(m.title)}</h3>
+          <p class="text-xs sm:text-sm text-toss-sub whitespace-pre-line leading-relaxed">${escapeHtml(m.content)}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 4. 탭 전환 및 빠른 액션 핸들러
+    // =========================================================================
+    function switchMainTab(tabName) {
+      state.activeMainTab = tabName;
+      ['itinerary', 'bookings', 'budget', 'checklist'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        const indicator = btnEl.querySelector('.tab-indicator');
+
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.classList.remove('text-toss-sub', 'font-semibold');
+          btnEl.classList.add('text-toss-blue', 'font-bold');
+          indicator.classList.remove('hidden');
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.classList.add('text-toss-sub', 'font-semibold');
+          btnEl.classList.remove('text-toss-blue', 'font-bold');
+          indicator.classList.add('hidden');
+        }
+      });
+
+      if (tabName === 'itinerary' && map) {
+        setTimeout(() => {
+          map.invalidateSize();
+          updateMapPins();
+        }, 120);
+      }
+    }
+
+    function quickSelectCar(modelName, statusText) {
+      state.rentalCar.model = modelName;
+      state.rentalCar.status = statusText;
+      renderAll();
+      showToast(`렌터카 차종이 '${modelName}'(으)로 반영되었어요`);
+    }
+
+    function toggleExpenseStatus(id) {
+      const target = state.expenses.find(e => e.id === id);
+      if (target) {
+        target.status = target.status === '확정' ? '예상' : '확정';
+        renderAll();
+      }
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      renderAll();
+      showToast('비용 항목이 삭제되었어요');
+    }
+
+    function handleAddChecklist(e) {
+      e.preventDefault();
+      const input = document.getElementById('newCheckInput');
+      const cat = document.getElementById('newCheckCategory').value;
+      const val = input.value.trim();
+      if (!val) return;
+      state.checklist.unshift({
+        id: 'c-' + Date.now(),
+        category: cat,
+        text: val,
+        done: false
+      });
+      input.value = '';
+      renderAll();
+      showToast('준비물이 추가되었어요');
+    }
+
+    function toggleChecklistItem(id) {
+      const item = state.checklist.find(c => c.id === id);
+      if (item) {
+        item.done = !item.done;
+        renderChecklist();
+      }
+    }
+
+    function deleteChecklistItem(id) {
+      state.checklist = state.checklist.filter(c => c.id !== id);
+      renderAll();
+    }
+
+    function deleteScheduleItem(dayNum, itemId) {
+      const dayObj = state.days.find(d => d.day === dayNum);
+      if (dayObj) {
+        dayObj.items = dayObj.items.filter(i => i.id !== itemId);
+        renderAll();
+        updateMapPins();
+        showToast('일정이 삭제되었어요');
+      }
+    }
+
+    function deleteFlight(id) {
+      state.flights = state.flights.filter(f => f.id !== id);
+      renderAll();
+      showToast('항공 구간이 삭제되었어요');
+    }
+
+    function deleteMemo(id) {
+      state.memos = state.memos.filter(m => m.id !== id);
+      renderAll();
+      showToast('메모가 삭제되었어요');
+    }
+
+    // =========================================================================
+    // 5. 모달 폼 생성 및 저장 (alert/confirm 없이 깔끔한 토스 바텀시트/모달 사용)
+    // =========================================================================
+    function openModal(html) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const content = document.getElementById('modalContent');
+      content.innerHTML = html;
+      backdrop.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    // 5-1. 여행 제목 수정 모달
+    function openTitleModal() {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">여행 제목 수정</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <input id="modalTripTitle" type="text" value="${escapeAttr(state.tripTitle)}" class="w-full bg-toss-bg rounded-2xl px-4 py-3 text-base font-bold outline-none focus:ring-2 focus:ring-toss-blue" />
+          <button onclick="saveTripTitle()" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">저장하기</button>
+        </div>
+      `);
+    }
+
+    function saveTripTitle() {
+      const val = document.getElementById('modalTripTitle').value.trim();
+      if (val) {
+        state.tripTitle = val;
+        renderAll();
+        showToast('여행 제목이 변경되었어요');
+      }
+      closeModal();
+    }
+
+    // 5-2. 일정 추가/수정 모달
+    function openScheduleModal(defaultDay = 1, itemId = null) {
+      const targetDayNum = defaultDay === 'all' ? 1 : defaultDay;
+      const dayObj = state.days.find(d => d.day === targetDayNum);
+      const existing = itemId && dayObj ? dayObj.items.find(i => i.id === itemId) : null;
+
+      const dayOptions = state.days.map(d =>
+        `<option value="${d.day}" ${d.day === targetDayNum ? 'selected' : ''}>Day ${d.day} (${d.dateStr}) - ${d.island === 'bigisland' ? '빅아일랜드' : '오아후'}</option>`
+      ).join('');
+
+      const cats = ['관광', '맛집', '숙소', '이동', '쇼핑', '이벤트'];
+      const catOptions = cats.map(c =>
+        `<option value="${c}" ${existing && existing.category === c ? 'selected' : ''}>${c}</option>`
+      ).join('');
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">${existing ? '일정 수정하기' : '새 일정 추가하기'}</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">날짜 선택</label>
+              <select id="schedDay" ${existing ? 'disabled' : ''} class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none">
+                ${dayOptions}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">시간</label>
+                <input id="schedTime" type="text" value="${existing ? escapeAttr(existing.time) : '14:00'}" placeholder="예: 14:00" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">카테고리</label>
+                <select id="schedCat" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none">
+                  ${catOptions}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">장소 · 일정 이름</label>
+              <input id="schedTitle" type="text" value="${existing ? escapeAttr(existing.title) : ''}" placeholder="예: 아일랜드 빈티지 커피" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">이동 수단 · 소요시간</label>
+              <input id="schedTransport" type="text" value="${existing ? escapeAttr(existing.transport) : ''}" placeholder="예: 🚗 렌터카 15분 / 🚶 도보 5분" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">상세 메모</label>
+              <textarea id="schedMemo" rows="2" placeholder="어머님과 함께 참고할 팁을 적어주세요" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none">${existing ? escapeHtml(existing.memo) : ''}</textarea>
+            </div>
+          </div>
+          <button onclick="saveScheduleItem(${targetDayNum}, '${itemId || ''}')" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">
+            ${existing ? '수정 완료' : '일정에 추가하기'}
+          </button>
+        </div>
+      `);
+    }
+
+    function saveScheduleItem(origDay, itemId) {
+      const selectedDayNum = Number(document.getElementById('schedDay').value || origDay);
+      const time = document.getElementById('schedTime').value.trim() || '12:00';
+      const category = document.getElementById('schedCat').value;
+      const title = document.getElementById('schedTitle').value.trim();
+      const transport = document.getElementById('schedTransport').value.trim();
+      const memo = document.getElementById('schedMemo').value.trim();
+
+      if (!title) {
+        showToast('장소 이름을 입력해 주세요');
+        return;
+      }
+
+      const dayObj = state.days.find(d => d.day === selectedDayNum);
+      if (!dayObj) return;
+
+      if (itemId) {
+        const existing = dayObj.items.find(i => i.id === itemId);
+        if (existing) {
+          existing.time = time;
+          existing.category = category;
+          existing.title = title;
+          existing.transport = transport;
+          existing.memo = memo;
+        }
+      } else {
+        // 해당 섬의 중심 기본 좌표 부여
+        const defaultCoord = dayObj.island === 'bigisland'
+          ? { lat: 19.6392, lng: -155.9969 }
+          : { lat: 21.2785, lng: -157.8345 };
+
+        dayObj.items.push({
+          id: 'item-' + Date.now(),
+          time,
+          category,
+          title,
+          transport,
+          memo,
+          lat: defaultCoord.lat,
+          lng: defaultCoord.lng
+        });
+      }
+
+      renderAll();
+      updateMapPins();
+      closeModal();
+      showToast(itemId ? '일정이 수정되었어요' : '새 일정이 추가되었어요');
+    }
+
+    // 5-3. 렌터카 수정 모달
+    function openCarModal() {
+      const c = state.rentalCar;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">렌터카 정보 수정</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">진행 상태</label>
+              <select id="carStatusInput" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-bold outline-none">
+                <option value="차종 미정" ${c.status === '차종 미정' ? 'selected' : ''}>차종 미정</option>
+                <option value="확정" ${c.status === '확정' ? 'selected' : ''}>차종 · 예약 확정</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">희망 / 확정 차종</label>
+              <input id="carModelInput" type="text" value="${escapeAttr(c.model)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">렌터카 업체 및 예약번호</label>
+              <input id="carCompanyInput" type="text" value="${escapeAttr(c.company)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">운전자 및 필요 서류</label>
+              <input id="carDriverInput" type="text" value="${escapeAttr(c.driver)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">메모</label>
+              <textarea id="carMemoInput" rows="2" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none">${escapeHtml(c.memo)}</textarea>
+            </div>
+          </div>
+          <button onclick="saveCarModal()" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">저장하기</button>
+        </div>
+      `);
+    }
+
+    function saveCarModal() {
+      state.rentalCar.status = document.getElementById('carStatusInput').value;
+      state.rentalCar.model = document.getElementById('carModelInput').value.trim() || '미정';
+      state.rentalCar.company = document.getElementById('carCompanyInput').value.trim();
+      state.rentalCar.driver = document.getElementById('carDriverInput').value.trim();
+      state.rentalCar.memo = document.getElementById('carMemoInput').value.trim();
+      renderAll();
+      closeModal();
+      showToast('렌터카 정보가 저장되었어요');
+    }
+
+    // 5-4. 숙소 수정 모달
+    function openHotelModal(id) {
+      const h = state.hotels.find(item => item.id === id);
+      if (!h) return;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">숙소 정보 수정</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">호텔명</label>
+              <input id="hotelNameInput" type="text" value="${escapeAttr(h.name)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">체크인</label>
+                <input id="hotelInInput" type="text" value="${escapeAttr(h.checkIn)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">체크아웃</label>
+                <input id="hotelOutInput" type="text" value="${escapeAttr(h.checkOut)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">요금 / 결제 조건</label>
+              <input id="hotelPriceInput" type="text" value="${escapeAttr(h.priceText)}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">예약번호 및 메모</label>
+              <textarea id="hotelMemoInput" rows="2" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none">${escapeHtml(h.memo)}</textarea>
+            </div>
+          </div>
+          <button onclick="saveHotelModal('${h.id}')" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">저장하기</button>
+        </div>
+      `);
+    }
+
+    function saveHotelModal(id) {
+      const h = state.hotels.find(item => item.id === id);
+      if (h) {
+        h.name = document.getElementById('hotelNameInput').value.trim();
+        h.checkIn = document.getElementById('hotelInInput').value.trim();
+        h.checkOut = document.getElementById('hotelOutInput').value.trim();
+        h.priceText = document.getElementById('hotelPriceInput').value.trim();
+        h.memo = document.getElementById('hotelMemoInput').value.trim();
+      }
+      renderAll();
+      closeModal();
+      showToast('숙소 정보가 수정되었어요');
+    }
+
+    // 5-5. 항공 수정/추가 모달
+    function openFlightModal(id = null) {
+      const f = id ? state.flights.find(item => item.id === id) : null;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">${f ? '항공 구간 수정' : '항공 구간 추가'}</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">구간 구분</label>
+                <input id="flLeg" type="text" value="${f ? escapeAttr(f.leg) : '주내선 이동'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">날짜</label>
+                <input id="flDate" type="text" value="${f ? escapeAttr(f.date) : '2027.01.03(일)'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">항공사</label>
+                <input id="flAirline" type="text" value="${f ? escapeAttr(f.airline) : '알래스카·하와이안'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">편명</label>
+                <input id="flCode" type="text" value="${f ? escapeAttr(f.code) : ''}" placeholder="예: AS1168" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">출발지</label>
+                <input id="flFrom" type="text" value="${f ? escapeAttr(f.from) : '호놀룰루 (HNL)'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">도착지</label>
+                <input id="flTo" type="text" value="${f ? escapeAttr(f.to) : '코나 (KOA)'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">출도착 시간</label>
+              <input id="flTime" type="text" value="${f ? escapeAttr(f.time) : '16:30 → 17:17'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">터미널 / 수하물 메모</label>
+              <input id="flMemo" type="text" value="${f ? escapeAttr(f.memo) : ''}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+            </div>
+          </div>
+          <button onclick="saveFlightModal('${id || ''}')" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">저장하기</button>
+        </div>
+      `);
+    }
+
+    function saveFlightModal(id) {
+      const payload = {
+        leg: document.getElementById('flLeg').value.trim() || '항공 이동',
+        date: document.getElementById('flDate').value.trim(),
+        airline: document.getElementById('flAirline').value.trim(),
+        code: document.getElementById('flCode').value.trim(),
+        from: document.getElementById('flFrom').value.trim(),
+        to: document.getElementById('flTo').value.trim(),
+        time: document.getElementById('flTime').value.trim(),
+        memo: document.getElementById('flMemo').value.trim()
+      };
+
+      if (id) {
+        const idx = state.flights.findIndex(f => f.id === id);
+        if (idx > -1) state.flights[idx] = { ...state.flights[idx], ...payload };
+      } else {
+        state.flights.push({ id: 'fl-' + Date.now(), ...payload });
+      }
+      renderAll();
+      closeModal();
+      showToast('항공 정보가 저장되었어요');
+    }
+
+    // 5-6. 비용 추가/수정 모달
+    function openBudgetModal(id = null) {
+      const item = id ? state.expenses.find(e => e.id === id) : null;
+      const cats = ['숙소', '항공', '교통·렌트', '관광·투어', '식비·쇼핑'];
+      const catOptions = cats.map(c => `<option value="${c}" ${item && item.category === c ? 'selected' : ''}>${c}</option>`).join('');
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">${item ? '비용 항목 수정' : '새 비용 추가'}</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">카테고리</label>
+                <select id="expCat" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-bold outline-none">${catOptions}</select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">결제 상태</label>
+                <select id="expStatus" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-bold outline-none">
+                  <option value="예상" ${item && item.status === '예상' ? 'selected' : ''}>예상 비용</option>
+                  <option value="확정" ${item && item.status === '확정' ? 'selected' : ''}>결제 확정</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">항목명</label>
+              <input id="expTitle" type="text" value="${item ? escapeAttr(item.title) : ''}" placeholder="예: 코나 인 레스토랑 저녁 식사" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">금액 (원화 기준)</label>
+              <input id="expAmount" type="number" step="1000" value="${item ? item.amount : ''}" placeholder="예: 150000" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-extrabold text-base outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">메모 (선택)</label>
+              <input id="expMemo" type="text" value="${item ? escapeAttr(item.memo) : ''}" placeholder="예: 2인 합계 기준" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none" />
+            </div>
+          </div>
+          <button onclick="saveBudgetModal('${id || ''}')" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">저장하기</button>
+        </div>
+      `);
+    }
+
+    function saveBudgetModal(id) {
+      const category = document.getElementById('expCat').value;
+      const status = document.getElementById('expStatus').value;
+      const title = document.getElementById('expTitle').value.trim();
+      const amount = Number(document.getElementById('expAmount').value || 0);
+      const memo = document.getElementById('expMemo').value.trim();
+
+      if (!title) {
+        showToast('항목명을 입력해 주세요');
+        return;
+      }
+
+      if (id) {
+        const idx = state.expenses.findIndex(e => e.id === id);
+        if (idx > -1) state.expenses[idx] = { ...state.expenses[idx], category, status, title, amount, memo };
+      } else {
+        state.expenses.push({ id: 'exp-' + Date.now(), category, status, title, amount, memo });
+      }
+      renderAll();
+      closeModal();
+      showToast('비용 내역이 반영되었어요');
+    }
+
+    // 5-7. 메모 추가/수정 모달
+    function openMemoModal(id = null) {
+      const m = id ? state.memos.find(item => item.id === id) : null;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-toss-text">${m ? '메모 수정' : '새 메모 작성'}</h3>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="space-y-3 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">태그 이름</label>
+                <input id="memoTag" type="text" value="${m ? escapeAttr(m.tag) : '여행 팁'}" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-toss-sub block mb-1">배지 색상</label>
+                <select id="memoColor" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-semibold outline-none">
+                  <option value="blue" ${m && m.tagColor === 'blue' ? 'selected' : ''}>블루</option>
+                  <option value="green" ${m && m.tagColor === 'green' ? 'selected' : ''}>그린</option>
+                  <option value="amber" ${m && m.tagColor === 'amber' ? 'selected' : ''}>옐로우</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">제목</label>
+              <input id="memoTitle" type="text" value="${m ? escapeAttr(m.title) : ''}" placeholder="예: 코나 공항 렌터카 인수 체크사항" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 font-bold outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-toss-sub block mb-1">내용</label>
+              <textarea id="memoContent" rows="4" placeholder="내용을 자유롭게 적어주세요" class="w-full bg-toss-bg rounded-xl px-3.5 py-2.5 outline-none">${m ? escapeHtml(m.content) : ''}</textarea>
+            </div>
+          </div>
+          <button onclick="saveMemoModal('${id || ''}')" class="w-full toss-btn bg-toss-blue text-white font-bold py-3.5 rounded-2xl">저장하기</button>
+        </div>
+      `);
+    }
+
+    function saveMemoModal(id) {
+      const tag = document.getElementById('memoTag').value.trim() || '메모';
+      const tagColor = document.getElementById('memoColor').value;
+      const title = document.getElementById('memoTitle').value.trim();
+      const content = document.getElementById('memoContent').value.trim();
+
+      if (!title) {
+        showToast('메모 제목을 입력해 주세요');
+        return;
+      }
+
+      if (id) {
+        const idx = state.memos.findIndex(m => m.id === id);
+        if (idx > -1) state.memos[idx] = { ...state.memos[idx], tag, tagColor, title, content };
+      } else {
+        state.memos.unshift({ id: 'memo-' + Date.now(), tag, tagColor, title, content });
+      }
+      renderAll();
+      closeModal();
+      showToast('메모가 저장되었어요');
+    }
+
+    // 5-8. 엄마에게 공유하기 모달 (카카오톡 공유용 텍스트 생성 + 원클릭 복사)
+    function generateShareSummaryText() {
+      const total = state.expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const dayLines = state.days.map(d => {
+        const spots = d.items.map(i => `${i.time} ${i.title}`).join(' → ');
+        return `• Day ${d.day} ${d.dateStr} [${d.island === 'bigisland' ? '코나' : '오아후'}]: ${d.title}\n  (${spots})`;
+      }).join('\n');
+
+      return `🌺 [${state.tripTitle}] 7박 8일 일정표 🌺\n` +
+        `📅 기간: 2027.01.03(일) ~ 01.10(일)\n\n` +
+        `🏨 확정 숙소\n` +
+        `• 1/3~1/7 (4박): 아웃리거 코나 리조트 앤 스파\n` +
+        `• 1/7~1/10 (3박): 홀리데이 인 익스프레스 와이키키 (조식포함)\n\n` +
+        `🚗 이동 수단\n` +
+        `• 빅아일랜드(1/3~7): 렌터카 (${state.rentalCar.model})\n` +
+        `• 오아후(1/7~10): 우버 · 쿠알로아 셔틀 · 도보\n\n` +
+        `🗓️ 한눈에 보는 8일 코스\n${dayLines}\n\n` +
+        `💰 2인 총 예상 경비: 약 ${formatKRW(total)} (1인당 ${formatKRW(Math.round(total / 2))})`;
+    }
+
+    function openShareModal() {
+      const text = generateShareSummaryText();
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-extrabold text-toss-text">엄마에게 일정표 공유하기</h3>
+              <p class="text-xs text-toss-sub mt-0.5">카카오톡 채팅방에 바로 붙여넣기 하실 수 있도록 정리했어요</p>
+            </div>
+            <button onclick="closeModal()" class="p-1 text-toss-muted"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <textarea id="shareTextArea" readonly rows="11" class="w-full bg-toss-bg text-xs sm:text-sm text-toss-text rounded-2xl p-4 leading-relaxed outline-none border border-gray-200">${escapeHtml(text)}</textarea>
+          <button onclick="copyShareText()" class="w-full toss-btn bg-toss-blue hover:bg-toss-blueDark text-white font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>일정 요약 전체 복사하기</span>
+          </button>
+        </div>
+      `);
+    }
+
+    function copyShareText() {
+      const textarea = document.getElementById('shareTextArea');
+      if (!textarea) return;
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('복사 완료! 카카오톡에 붙여넣기 하세요');
+        closeModal();
+      } catch (err) {
+        showToast('텍스트를 길게 눌러 복사해 주세요');
+      }
+    }
+
+    // =========================================================================
+    // 6. 유틸리티 함수
+    // =========================================================================
+    function formatKRW(num) {
+      const n = Number(num || 0);
+      if (n >= 10000) {
+        const man = Math.floor(n / 10000);
+        const rest = n % 10000;
+        return rest === 0 ? `${man.toLocaleString()}만 원` : `${man.toLocaleString()}만 ${rest.toLocaleString()}원`;
+      }
+      return `${n.toLocaleString()}원`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/\n/g, ' ');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      msgEl.textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 2400);
+    }
+
+    // 페이지 로드 시 초기화
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      initMap();
+    });
+  </script>
+</body>
+</html>

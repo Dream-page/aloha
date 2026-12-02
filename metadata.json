@@ -1,0 +1,6 @@
+{
+  "name": "엄마와 하와이 7박 8일 힐링 여행 플래너",
+  "description": "엄마와 함께하는 하와이 7박 8일 여행 일정, Google 지도 동선, 원화/달러 가계부, 블로그 스크랩 및 예약 관리 플래너",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
