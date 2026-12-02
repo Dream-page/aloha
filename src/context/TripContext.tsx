@@ -113,10 +113,29 @@ function getDeviceClientId(): string {
   }
 }
 
+function isLegacyV1Itinerary(parsed: Partial<TripState> | null | undefined): boolean {
+  if (!parsed || !Array.isArray(parsed.days)) return false;
+  const day2 = parsed.days.find((d) => d.day === 2);
+  const day3 = parsed.days.find((d) => d.day === 3);
+  const day7 = parsed.days.find((d) => d.day === 7);
+  const hasOldDay2 = day2?.items?.some((it) =>
+    it.title.includes('그린웰 팜스 (코나 커피 농장 산책)')
+  );
+  const hasOldDay3 = day3?.items?.some((it) =>
+    it.title.includes('하와이 화산 국립공원 (킬라우에아 분화구)')
+  );
+  const hasDiamondHead = day7?.items?.some((it) =>
+    it.title.includes('다이아몬드 헤드')
+  );
+  return Boolean(hasOldDay2 && hasOldDay3 && !hasDiamondHead);
+}
+
 function normalizeTripState(parsed: Partial<TripState> | null | undefined): TripState {
   if (!parsed || !Array.isArray(parsed.days) || !Array.isArray(parsed.expenses)) {
     return INITIAL_TRIP_DATA;
   }
+
+  const upgradeV2 = isLegacyV1Itinerary(parsed);
 
   const migratedHotels = (
     Array.isArray(parsed.hotels) ? parsed.hotels : INITIAL_TRIP_DATA.hotels
@@ -124,22 +143,37 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     if (h.id === 'h1' && h.priceText === '약 120만 원 (리조트피·주차비 현장 별도 확인)') {
       return { ...h, priceText: '리조트피·주차비 현장 별도 확인' };
     }
-    if (h.id === 'h2' && h.priceText === '약 96만 원 (조식 포함 · 퀸 베드 2개)') {
+    if (h.id === 'h2') {
+      const updatedPrice =
+        h.priceText === '약 96만 원 (조식 포함 · 퀸 베드 2개)'
+          ? '조식 포함 · 킹 베드'
+          : h.priceText;
+      const updatedPerks =
+        h.perks === '무료 조식 라운지 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
+          ? '무료 조식 라운지 · 킹 베드 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
+          : h.perks;
+      const updatedMemo =
+        upgradeV2 &&
+        h.memo.startsWith('무렌터카라 발렛 주차비 부담 제로!')
+          ? INITIAL_TRIP_DATA.hotels[1].memo
+          : h.memo;
       return {
         ...h,
-        priceText: '조식 포함 · 킹 베드',
-        perks:
-          h.perks === '무료 조식 라운지 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
-            ? '무료 조식 라운지 · 킹 베드 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
-            : h.perks,
+        priceText: updatedPrice,
+        perks: updatedPerks,
+        memo: updatedMemo,
       };
     }
     return h;
   });
 
-  const migratedExpenses = parsed.expenses.map((exp) => {
-    if (exp.id === 'e1' && !exp.linkedHotelId) {
-      return { ...exp, linkedHotelId: 'h1' };
+  const migratedExpensesBase = parsed.expenses.map((exp) => {
+    if (exp.id === 'e1') {
+      return {
+        ...exp,
+        linkedHotelId: exp.linkedHotelId || 'h1',
+        linkedItemId: upgradeV2 ? 'd1-3' : exp.linkedItemId,
+      };
     }
     if (exp.id === 'e2') {
       return {
@@ -155,16 +189,76 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     return exp;
   });
 
+  const migratedExpenses = upgradeV2
+    ? [
+        ...migratedExpensesBase.filter(
+          (e) => !['e5', 'e6', 'e7', 'e8', 'e9', 'e10'].includes(e.id)
+        ),
+        ...INITIAL_TRIP_DATA.expenses.filter((e) =>
+          ['e5', 'e6', 'e7', 'e8', 'e9', 'e10'].includes(e.id)
+        ),
+      ]
+    : migratedExpensesBase;
+
+  const migratedRentalCar = {
+    ...INITIAL_TRIP_DATA.rentalCar,
+    ...(parsed.rentalCar || {}),
+    pickup: INITIAL_TRIP_DATA.rentalCar.pickup,
+    dropoff: INITIAL_TRIP_DATA.rentalCar.dropoff,
+    memo:
+      upgradeV2 &&
+      (!parsed.rentalCar?.memo ||
+        parsed.rentalCar.memo.includes('오아후(1/7~10)는 렌트 없이 우버·셔틀 이용'))
+        ? INITIAL_TRIP_DATA.rentalCar.memo
+        : parsed.rentalCar?.memo || INITIAL_TRIP_DATA.rentalCar.memo,
+  };
+
+  const migratedChecklist = (() => {
+    const base = Array.isArray(parsed.checklist)
+      ? parsed.checklist
+      : INITIAL_TRIP_DATA.checklist;
+    if (!upgradeV2) return base;
+    const hasDiamondHeadCheck = base.some((c) => c.text.includes('다이아몬드 헤드'));
+    if (hasDiamondHeadCheck) return base;
+    return [
+      ...base,
+      {
+        id: 'c-diamond',
+        category: '필수서류' as const,
+        text: '다이아몬드 헤드 일출 입장 사전 예약 (1/9 토 06:00 첫 타임) & 1/8 와이키키 당일 렌터카 예약',
+        done: false,
+      },
+    ];
+  })();
+
   return {
     ...INITIAL_TRIP_DATA,
     ...parsed,
-    rentalCar: { ...INITIAL_TRIP_DATA.rentalCar, ...(parsed.rentalCar || {}) },
-    blogClips: Array.isArray(parsed.blogClips) ? parsed.blogClips : INITIAL_TRIP_DATA.blogClips,
-    checklist: Array.isArray(parsed.checklist) ? parsed.checklist : INITIAL_TRIP_DATA.checklist,
-    memos: Array.isArray(parsed.memos) ? parsed.memos : INITIAL_TRIP_DATA.memos,
+    days: upgradeV2 ? INITIAL_TRIP_DATA.days : parsed.days,
+    rentalCar: migratedRentalCar,
+    blogClips: upgradeV2
+      ? INITIAL_TRIP_DATA.blogClips.map((c) => {
+          const existing = parsed.blogClips?.find((pc) => pc.id === c.id);
+          return existing && !existing.notes.includes('수요일 저녁 생태 토크') && !existing.notes.includes('일몰 직후 어두워지기 전')
+            ? existing
+            : c;
+        }).concat(
+          (parsed.blogClips || []).filter(
+            (pc) => !['clip-1', 'clip-2', 'clip-3'].includes(pc.id)
+          )
+        )
+      : Array.isArray(parsed.blogClips)
+        ? parsed.blogClips
+        : INITIAL_TRIP_DATA.blogClips,
+    checklist: migratedChecklist,
+    memos: upgradeV2 ? INITIAL_TRIP_DATA.memos : (Array.isArray(parsed.memos) ? parsed.memos : INITIAL_TRIP_DATA.memos),
     hotels: migratedHotels,
     expenses: migratedExpenses,
-    flights: Array.isArray(parsed.flights) ? parsed.flights : INITIAL_TRIP_DATA.flights,
+    flights: upgradeV2
+      ? INITIAL_TRIP_DATA.flights
+      : Array.isArray(parsed.flights)
+        ? parsed.flights
+        : INITIAL_TRIP_DATA.flights,
   };
 }
 
@@ -284,6 +378,22 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
             });
           } catch {
             // Concurrent creation from another device; onSnapshot will receive it
+          }
+        } else if (
+          isLegacyV1Itinerary(snap.data() as unknown as Partial<TripState>)
+        ) {
+          const upgraded = normalizeTripState(
+            snap.data() as unknown as Partial<TripState>
+          );
+          const payload = buildTripFirestorePayload(upgraded);
+          try {
+            await updateDoc(tripDocRef, {
+              ...payload,
+              updatedAt: serverTimestamp(),
+              updatedBy: deviceIdRef.current,
+            });
+          } catch {
+            // Concurrent upgrade or handled by onSnapshot normalization
           }
         }
 

@@ -100,7 +100,7 @@ export function SummaryStrip({ onEditTitle }: SummaryStripProps) {
               : '렌터카 예정 (엄마 운전)'}
           </div>
           <div className="text-xs text-[#4E5968] mt-0.5 truncate">
-            오아후는 우버·셔틀 이용
+            오아후 우버 + 1/8(금) 당일 렌트
           </div>
         </button>
 
