@@ -70,10 +70,10 @@ export function SummaryStrip({ onEditTitle }: SummaryStripProps) {
             <span className="font-bold text-[#00B894] tabular-nums">총 7박</span>
           </div>
           <div className="text-sm sm:text-base font-bold text-[#191F28] truncate">
-            아웃리거 4박 · 홀리데이인 3박
+            아웃리거 3박 · 홀리데이인 4박
           </div>
           <div className="text-xs text-[#4E5968] mt-0.5 truncate tabular-nums">
-            코나 1/3~7 · 와이키키 1/7~10
+            코나 1/3~6 · 와이키키 1/6~10
           </div>
         </button>
 
@@ -97,10 +97,10 @@ export function SummaryStrip({ onEditTitle }: SummaryStripProps) {
           <div className="text-sm sm:text-base font-bold text-[#191F28] truncate">
             {state.rentalCar.status === '확정'
               ? state.rentalCar.model
-              : '렌터카 예정 (엄마 운전)'}
+              : '코나 3일 렌터카 (엄마 운전)'}
           </div>
           <div className="text-xs text-[#4E5968] mt-0.5 truncate">
-            오아후 우버 + 1/8(금) 당일 렌트
+            오아후 노렌트 (우버 · 투어 · 도보)
           </div>
         </button>
 

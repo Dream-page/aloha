@@ -51,7 +51,7 @@ export function BookingsView({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
-                  1/3(일) 코나 픽업 → 1/7(목) 코나 반납 (4일)
+                  1/3(일) 코나 픽업 → 1/6(수) 코나 반납 (3일)
                 </span>
               </div>
               <h2 className="text-lg font-extrabold text-[#191F28]">

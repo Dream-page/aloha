@@ -65,7 +65,7 @@ function TripPlannerShell() {
   const closeModal = () => setModal({ type: 'none' });
 
   const handleConvertClipToSchedule = (clip: BlogClip) => {
-    const defaultDay = clip.region === 'oahu' ? 5 : 1;
+    const defaultDay = clip.region === 'oahu' ? 4 : 1;
     const validCat: ScheduleCategory =
       clip.category === '팁' ? '관광' : clip.category;
     setModal({

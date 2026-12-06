@@ -310,7 +310,7 @@ export function ResearchChecklistView({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-extrabold text-[#191F28]">
-                여행 준비물 체크리스트
+                사전 예약 · 준비물 체크리스트
               </h2>
               <p className="text-xs text-[#4E5968] mt-0.5 tabular-nums">
                 총 {totalCheck}개 중 {doneCheck}개 준비 완료
@@ -357,46 +357,73 @@ export function ResearchChecklistView({
             </button>
           </form>
 
-          <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
-            {state.checklist.map((item) => (
-              <div
-                key={item.id}
-                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
-                  item.done ? 'bg-[#F7F9FB]' : 'bg-[#F2F4F6]/80'
-                }`}
-              >
-                <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 min-h-[36px]">
-                  <input
-                    type="checkbox"
-                    checked={item.done}
-                    onChange={() => toggleChecklistItem(item.id)}
-                    className="w-5 h-5 accent-[#3182F6] cursor-pointer shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-bold text-[#8B95A1] block">
-                      {item.category}
-                    </span>
-                    <span
-                      className={`text-sm font-semibold ${
-                        item.done
-                          ? 'line-through text-[#8B95A1]'
-                          : 'text-[#191F28]'
-                      }`}
-                    >
-                      {item.text}
-                    </span>
-                  </div>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => deleteChecklistItem(item.id)}
-                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#8B95A1] hover:text-[#F04452] rounded-lg shrink-0"
-                  aria-label="준비물 삭제"
+          <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+            {state.checklist.map((item) => {
+              const priorityMatch = item.text.match(
+                /^\[(완료|1순위|2순위|3순위|출국 전)\]\s*(.*)$/
+              );
+              const priorityTag = priorityMatch ? priorityMatch[1] : null;
+              const displayBody = priorityMatch ? priorityMatch[2] : item.text;
+              const tagStyle =
+                priorityTag === '완료'
+                  ? 'text-[#00B894] bg-[#E6F8F3]'
+                  : priorityTag === '1순위'
+                    ? 'text-[#F04452] bg-[#FFEBEE]'
+                    : priorityTag === '2순위'
+                      ? 'text-[#D97706] bg-[#FEF3C7]'
+                      : priorityTag === '3순위'
+                        ? 'text-[#1B64DA] bg-[#E8F3FF]'
+                        : 'text-[#4E5968] bg-[#E5E8EB]/70';
+
+              return (
+                <div
+                  key={item.id}
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors ${
+                    item.done ? 'bg-[#F7F9FB]' : 'bg-[#F2F4F6]/80'
+                  }`}
                 >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 min-h-[36px]">
+                    <input
+                      type="checkbox"
+                      checked={item.done}
+                      onChange={() => toggleChecklistItem(item.id)}
+                      className="w-5 h-5 accent-[#3182F6] cursor-pointer shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className="text-[11px] font-bold text-[#8B95A1]">
+                          {item.category}
+                        </span>
+                        {priorityTag && (
+                          <span
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${tagStyle}`}
+                          >
+                            {priorityTag}
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`text-sm font-semibold ${
+                          item.done
+                            ? 'line-through text-[#8B95A1]'
+                            : 'text-[#191F28]'
+                        }`}
+                      >
+                        {displayBody}
+                      </span>
+                    </div>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => deleteChecklistItem(item.id)}
+                    className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#8B95A1] hover:text-[#F04452] rounded-lg shrink-0"
+                    aria-label="준비물 삭제"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 

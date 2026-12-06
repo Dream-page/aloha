@@ -113,43 +113,105 @@ function getDeviceClientId(): string {
   }
 }
 
-function isLegacyV1Itinerary(parsed: Partial<TripState> | null | undefined): boolean {
+function isLegacyPreV4Itinerary(
+  parsed: Partial<TripState> | null | undefined
+): boolean {
   if (!parsed || !Array.isArray(parsed.days)) return false;
   const day2 = parsed.days.find((d) => d.day === 2);
   const day3 = parsed.days.find((d) => d.day === 3);
-  const day7 = parsed.days.find((d) => d.day === 7);
-  const hasOldDay2 = day2?.items?.some((it) =>
-    it.title.includes('그린웰 팜스 (코나 커피 농장 산책)')
-  );
-  const hasOldDay3 = day3?.items?.some((it) =>
-    it.title.includes('하와이 화산 국립공원 (킬라우에아 분화구)')
-  );
-  const hasDiamondHead = day7?.items?.some((it) =>
-    it.title.includes('다이아몬드 헤드')
-  );
-  return Boolean(hasOldDay2 && hasOldDay3 && !hasDiamondHead);
-}
-
-function isLegacyV2Itinerary(parsed: Partial<TripState> | null | undefined): boolean {
-  if (!parsed || !Array.isArray(parsed.days)) return false;
+  const day4 = parsed.days.find((d) => d.day === 4);
   const day5 = parsed.days.find((d) => d.day === 5);
   const day6 = parsed.days.find((d) => d.day === 6);
-  const day7 = parsed.days.find((d) => d.day === 7);
+
+  // v1 signatures
+  const hasV1Day2 = day2?.items?.some((it) =>
+    it.title.includes('그린웰 팜스 (코나 커피 농장 산책)')
+  );
+  const hasV1Day3 = day3?.items?.some((it) =>
+    it.title.includes('하와이 화산 국립공원 (킬라우에아 분화구)')
+  );
+
+  // v2 / v3 signatures (Kona was 4 nights until 1/7 Day 5)
   const hasKualoa = day6?.items?.some((it) => it.title.includes('쿠알로아 랜치'));
-  const hasOldDay5 = day5?.items?.some((it) =>
-    it.title.includes('와이키키 저녁 식사 (몽키포드 키친 등)')
+  const hasOldDay5KonaReturn = day5?.items?.some(
+    (it) =>
+      it.title.includes('코나 공항(KOA) 렌터카 반납') ||
+      it.title.includes('와이키키 저녁 식사 (몽키포드 키친 등)')
   );
-  const hasOldDay6Return = day6?.items?.some((it) =>
-    it.time === '16:30' && it.title.includes('무인 반납함')
+  const hasV3Day5YardHouse = day5?.items?.some((it) =>
+    it.title.includes('야드하우스')
   );
-  const hasOldDay7 = day7?.items?.some((it) =>
-    it.title.includes('알라모아나 센터 · 와이키키 쇼핑 & 선셋 디너')
+  const hasV3Day6Ono = day6?.items?.some((it) =>
+    it.title.includes('Ono Steak')
   );
-  return Boolean(hasKualoa || hasOldDay5 || hasOldDay6Return || hasOldDay7);
+  const hasV4Day4Oahu = day4?.items?.some(
+    (it) =>
+      it.title.includes('사우스웨스트항공') ||
+      it.title.includes('오아후(HNL) 도착')
+  );
+
+  return Boolean(
+    (hasV1Day2 && hasV1Day3) ||
+      hasKualoa ||
+      hasOldDay5KonaReturn ||
+      hasV3Day5YardHouse ||
+      hasV3Day6Ono ||
+      (day4?.island === 'bigisland' && !hasV4Day4Oahu)
+  );
 }
 
-function needsItineraryUpgrade(parsed: Partial<TripState> | null | undefined): boolean {
-  return isLegacyV1Itinerary(parsed) || isLegacyV2Itinerary(parsed);
+function isLegacyV4Day2(
+  parsed: Partial<TripState> | null | undefined
+): boolean {
+  if (!parsed || !Array.isArray(parsed.days)) return false;
+  const day2 = parsed.days.find((d) => d.day === 2);
+  if (!day2) return false;
+  const hasOldV4Day2 = day2.items?.some((it) =>
+    it.title.includes('리조트 조기 출발 (새들 로드 Saddle Rd 경유)')
+  );
+  const hasNewDay2 = day2.items?.some((it) =>
+    it.title.includes('홀레이 바다 아치')
+  );
+  const hasCafeClip =
+    Array.isArray(parsed.blogClips) &&
+    parsed.blogClips.some((c) => c.id === 'clip-4');
+  return Boolean(hasOldV4Day2 || (!hasNewDay2 && !hasCafeClip));
+}
+
+function isLegacyV5Day3Day4(
+  parsed: Partial<TripState> | null | undefined
+): boolean {
+  if (!parsed || !Array.isArray(parsed.days)) return false;
+  const day3 = parsed.days.find((d) => d.day === 3);
+  const day4 = parsed.days.find((d) => d.day === 4);
+
+  const hasOldV4Day3 = Boolean(
+    day3?.items?.some(
+      (it) =>
+        it.title.includes('리조트 수영장 휴양 & 오후 낮잠(13:00~15:30)') ||
+        it.title.includes('일몰 및 은하수·별 관측 후 조기 하산')
+    ) || day3?.title === '마우나케아 별 관측 (유일한 오후·야간 일정)'
+  );
+
+  const hasOldV4Day4 = Boolean(
+    day4?.items?.some(
+      (it) =>
+        it.title.includes('사우스웨스트항공 출발(KOA→HNL)') ||
+        it.title.includes('코나 공항(KOA) 렌터카 반납 및 수하물 위탁 (11:30 ~ 12:15)')
+    ) || day4?.title === '코나 커피 농장 → 오아후 이동 & 무료 훌라 공연'
+  );
+
+  return hasOldV4Day3 || hasOldV4Day4;
+}
+
+function needsItineraryUpgrade(
+  parsed: Partial<TripState> | null | undefined
+): boolean {
+  return (
+    isLegacyPreV4Itinerary(parsed) ||
+    isLegacyV4Day2(parsed) ||
+    isLegacyV5Day3Day4(parsed)
+  );
 }
 
 function normalizeTripState(parsed: Partial<TripState> | null | undefined): TripState {
@@ -157,147 +219,219 @@ function normalizeTripState(parsed: Partial<TripState> | null | undefined): Trip
     return INITIAL_TRIP_DATA;
   }
 
-  const upgradeV1 = isLegacyV1Itinerary(parsed);
-  const upgradeV3 = upgradeV1 || isLegacyV2Itinerary(parsed);
+  const upgradeV4 = isLegacyPreV4Itinerary(parsed);
+  const upgradeDay2V5 = !upgradeV4 && isLegacyV4Day2(parsed);
+  const upgradeDay34V6 = !upgradeV4 && isLegacyV5Day3Day4(parsed);
 
-  const migratedHotels = (
-    Array.isArray(parsed.hotels) ? parsed.hotels : INITIAL_TRIP_DATA.hotels
-  ).map((h) => {
-    if (h.id === 'h1' && h.priceText === '약 120만 원 (리조트피·주차비 현장 별도 확인)') {
-      return { ...h, priceText: '리조트피·주차비 현장 별도 확인' };
-    }
-    if (h.id === 'h2') {
-      const updatedPrice =
-        h.priceText === '약 96만 원 (조식 포함 · 퀸 베드 2개)'
-          ? '조식 포함 · 킹 베드'
-          : h.priceText;
-      const updatedPerks =
-        h.perks === '무료 조식 라운지 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
-          ? '무료 조식 라운지 · 킹 베드 · 포트 드루시 공원 평탄한 산책로 도보 7~10분 해변 접근'
-          : h.perks;
-      const updatedMemo =
-        upgradeV3 &&
-        (h.memo.startsWith('무렌터카라 발렛 주차비 부담 제로!') ||
-          h.memo.includes('16:30 무인반납'))
-          ? INITIAL_TRIP_DATA.hotels[1].memo
-          : h.memo;
-      return {
-        ...h,
-        priceText: updatedPrice,
-        perks: updatedPerks,
-        memo: updatedMemo,
-      };
-    }
-    return h;
-  });
+  const migratedHotels = upgradeV4
+    ? INITIAL_TRIP_DATA.hotels
+    : (Array.isArray(parsed.hotels) ? parsed.hotels : INITIAL_TRIP_DATA.hotels);
 
-  const migratedExpensesBase = parsed.expenses.map((exp) => {
-    if (exp.id === 'e1') {
-      return {
-        ...exp,
-        linkedHotelId: exp.linkedHotelId || 'h1',
-        linkedItemId: upgradeV1 ? 'd1-3' : exp.linkedItemId,
-      };
-    }
-    if (exp.id === 'e2') {
-      return {
-        ...exp,
-        linkedHotelId: exp.linkedHotelId || 'h2',
-        amount: exp.amount === 960000 ? 568370 : exp.amount,
-        memo:
-          exp.memo === '1/7~1/10 조식 포함 · 퀸 베드 2개'
-            ? '1/7~1/10 조식 포함 · 킹 베드'
-            : exp.memo,
-      };
-    }
-    return exp;
-  });
+  const existingE2 = parsed.expenses.find((exp) => exp.id === 'e2');
+  const existingE3 = parsed.expenses.find((exp) => exp.id === 'e3');
+  const customExpenses = parsed.expenses.filter(
+    (exp) =>
+      !['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'e10'].includes(
+        exp.id
+      )
+  );
 
-  const migratedExpenses = upgradeV3
+  const migratedExpenses = upgradeV4
     ? [
-        ...migratedExpensesBase.filter(
-          (e) => !['e5', 'e6', 'e7', 'e8', 'e9', 'e10'].includes(e.id)
-        ),
-        ...INITIAL_TRIP_DATA.expenses.filter((e) =>
-          ['e5', 'e6', 'e7', 'e9', 'e10'].includes(e.id)
-        ),
-      ]
-    : migratedExpensesBase;
-
-  const migratedRentalCar = {
-    ...INITIAL_TRIP_DATA.rentalCar,
-    ...(parsed.rentalCar || {}),
-    pickup: INITIAL_TRIP_DATA.rentalCar.pickup,
-    dropoff: INITIAL_TRIP_DATA.rentalCar.dropoff,
-    memo:
-      upgradeV3 &&
-      (!parsed.rentalCar?.memo ||
-        parsed.rentalCar.memo.includes('오아후(1/7~10)는 렌트 없이 우버·셔틀 이용') ||
-        parsed.rentalCar.memo.includes('08:00~16:30 무인 반납함 반납'))
-        ? INITIAL_TRIP_DATA.rentalCar.memo
-        : parsed.rentalCar?.memo || INITIAL_TRIP_DATA.rentalCar.memo,
-  };
-
-  const migratedChecklist = (() => {
-    const base = Array.isArray(parsed.checklist)
-      ? parsed.checklist
-      : INITIAL_TRIP_DATA.checklist;
-    if (!upgradeV3) return base;
-    const hasDiamondHeadCheck = base.some((c) => c.text.includes('다이아몬드 헤드'));
-    if (hasDiamondHeadCheck) return base;
-    return [
-      ...base,
-      {
-        id: 'c-diamond',
-        category: '필수서류' as const,
-        text: '다이아몬드 헤드 일출 입장 사전 예약 (1/9 토 06:00 첫 타임) & 1/8 와이키키 당일 렌터카 예약',
-        done: false,
-      },
-    ];
-  })();
-
-  const migratedDays = upgradeV1
-    ? INITIAL_TRIP_DATA.days
-    : upgradeV3
-      ? parsed.days.map((d) => {
-          if (d.day >= 5 && d.day <= 8) {
-            return INITIAL_TRIP_DATA.days.find((nd) => nd.day === d.day) || d;
+        ...INITIAL_TRIP_DATA.expenses.map((exp) => {
+          if (exp.id === 'e2' && existingE2) {
+            return {
+              ...exp,
+              amount:
+                existingE2.amount === 960000 ? 568370 : existingE2.amount,
+              status: existingE2.status,
+            };
           }
-          return d;
-        })
-      : parsed.days;
+          if (exp.id === 'e3' && existingE3) {
+            return {
+              ...exp,
+              amount: existingE3.amount,
+              status: existingE3.status,
+            };
+          }
+          return exp;
+        }),
+        ...customExpenses,
+      ]
+    : parsed.expenses.map((exp) => {
+        if (upgradeDay2V5 && exp.id === 'e9' && exp.amount === 370) {
+          return INITIAL_TRIP_DATA.expenses.find((e) => e.id === 'e9') || exp;
+        }
+        if (
+          upgradeDay34V6 &&
+          exp.id === 'e5' &&
+          exp.title.includes('사우스웨스트항공')
+        ) {
+          const nextE5 = INITIAL_TRIP_DATA.expenses.find((e) => e.id === 'e5');
+          return nextE5
+            ? { ...nextE5, amount: exp.amount, status: exp.status }
+            : exp;
+        }
+        return exp;
+      });
+
+  const migratedRentalCar = upgradeV4
+    ? {
+        ...INITIAL_TRIP_DATA.rentalCar,
+        status: parsed.rentalCar?.status || INITIAL_TRIP_DATA.rentalCar.status,
+        model:
+          parsed.rentalCar?.status === '확정'
+            ? parsed.rentalCar.model
+            : INITIAL_TRIP_DATA.rentalCar.model,
+        driver: parsed.rentalCar?.driver || INITIAL_TRIP_DATA.rentalCar.driver,
+      }
+    : {
+        ...INITIAL_TRIP_DATA.rentalCar,
+        ...(parsed.rentalCar || {}),
+        dropoff:
+          upgradeDay34V6 && parsed.rentalCar?.dropoff?.includes('11:30')
+            ? INITIAL_TRIP_DATA.rentalCar.dropoff
+            : parsed.rentalCar?.dropoff || INITIAL_TRIP_DATA.rentalCar.dropoff,
+      };
+
+  const customClips = (parsed.blogClips || []).filter(
+    (pc) => !['clip-1', 'clip-2', 'clip-3', 'clip-4'].includes(pc.id)
+  );
+
+  const migratedBlogClips = upgradeV4
+    ? [...INITIAL_TRIP_DATA.blogClips, ...customClips]
+    : (() => {
+        let base = Array.isArray(parsed.blogClips)
+          ? parsed.blogClips
+          : INITIAL_TRIP_DATA.blogClips;
+        if (upgradeDay2V5) {
+          const cafeClip = INITIAL_TRIP_DATA.blogClips.find(
+            (c) => c.id === 'clip-4'
+          );
+          if (cafeClip && !base.some((c) => c.id === 'clip-4')) {
+            base = [...base, cafeClip];
+          }
+        }
+        if (upgradeDay34V6) {
+          const nextClip2 = INITIAL_TRIP_DATA.blogClips.find(
+            (c) => c.id === 'clip-2'
+          );
+          const nextClip3 = INITIAL_TRIP_DATA.blogClips.find(
+            (c) => c.id === 'clip-3'
+          );
+          base = base.map((c) => {
+            if (
+              c.id === 'clip-2' &&
+              nextClip2 &&
+              c.notes.includes('Day 3 오후 낮잠')
+            ) {
+              return nextClip2;
+            }
+            if (
+              c.id === 'clip-3' &&
+              nextClip3 &&
+              c.notes.includes('1/6(수) 마루카메 우동(17시)')
+            ) {
+              return nextClip3;
+            }
+            return c;
+          });
+        }
+        return base;
+      })();
+
+  const migratedDays = upgradeV4
+    ? INITIAL_TRIP_DATA.days
+    : parsed.days.map((d) => {
+        if (upgradeDay2V5 && d.day === 2) {
+          return INITIAL_TRIP_DATA.days.find((nd) => nd.day === 2) || d;
+        }
+        if (upgradeDay34V6 && (d.day === 3 || d.day === 4)) {
+          return INITIAL_TRIP_DATA.days.find((nd) => nd.day === d.day) || d;
+        }
+        return d;
+      });
+
+  const migratedChecklist = upgradeV4
+    ? INITIAL_TRIP_DATA.checklist
+    : (Array.isArray(parsed.checklist)
+        ? parsed.checklist
+        : INITIAL_TRIP_DATA.checklist
+      ).map((c) => {
+        if (
+          upgradeDay2V5 &&
+          c.id === 'c3' &&
+          !c.text.includes('오프라인 지도')
+        ) {
+          return {
+            ...c,
+            text:
+              INITIAL_TRIP_DATA.checklist.find((nc) => nc.id === 'c3')
+                ?.text || c.text,
+          };
+        }
+        if (upgradeDay34V6 && c.id === 'c1' && c.text.includes('14:05')) {
+          return (
+            INITIAL_TRIP_DATA.checklist.find((nc) => nc.id === 'c1') || c
+          );
+        }
+        if (
+          upgradeDay34V6 &&
+          c.id === 'c9' &&
+          !c.text.includes('카할루우 비치') &&
+          c.text.includes('거북이 캐년 스노클링용')
+        ) {
+          return {
+            ...c,
+            text:
+              INITIAL_TRIP_DATA.checklist.find((nc) => nc.id === 'c9')
+                ?.text || c.text,
+          };
+        }
+        return c;
+      });
+
+  const migratedFlights = upgradeV4
+    ? INITIAL_TRIP_DATA.flights
+    : (Array.isArray(parsed.flights)
+        ? parsed.flights
+        : INITIAL_TRIP_DATA.flights
+      ).map((f) => {
+        if (
+          upgradeDay34V6 &&
+          f.id === 'f3' &&
+          (f.time.includes('14:05') || f.code === '1/6 확정')
+        ) {
+          return INITIAL_TRIP_DATA.flights.find((nf) => nf.id === 'f3') || f;
+        }
+        return f;
+      });
+
+  const shouldUpdateTitle =
+    upgradeV4 &&
+    (!parsed.tripTitle ||
+      parsed.tripTitle === '엄마와 하와이 힐링 여행' ||
+      parsed.tripTitle === '엄마와 하와이 여행');
 
   return {
     ...INITIAL_TRIP_DATA,
     ...parsed,
+    tripTitle: shouldUpdateTitle ? INITIAL_TRIP_DATA.tripTitle : parsed.tripTitle || INITIAL_TRIP_DATA.tripTitle,
+    dateRangeLabel: upgradeV4
+      ? INITIAL_TRIP_DATA.dateRangeLabel
+      : parsed.dateRangeLabel || INITIAL_TRIP_DATA.dateRangeLabel,
     days: migratedDays,
     rentalCar: migratedRentalCar,
-    blogClips: upgradeV3
-      ? INITIAL_TRIP_DATA.blogClips.map((c) => {
-          const existing = parsed.blogClips?.find((pc) => pc.id === c.id);
-          return existing &&
-            !existing.notes.includes('수요일 저녁 생태 토크') &&
-            !existing.notes.includes('일몰 직후 어두워지기 전') &&
-            !existing.notes.includes('마히마히 타코')
-            ? existing
-            : c;
-        }).concat(
-          (parsed.blogClips || []).filter(
-            (pc) => !['clip-1', 'clip-2', 'clip-3'].includes(pc.id)
-          )
-        )
-      : Array.isArray(parsed.blogClips)
-        ? parsed.blogClips
-        : INITIAL_TRIP_DATA.blogClips,
+    blogClips: migratedBlogClips,
     checklist: migratedChecklist,
-    memos: upgradeV3 ? INITIAL_TRIP_DATA.memos : (Array.isArray(parsed.memos) ? parsed.memos : INITIAL_TRIP_DATA.memos),
+    memos: upgradeV4
+      ? INITIAL_TRIP_DATA.memos
+      : Array.isArray(parsed.memos)
+        ? parsed.memos
+        : INITIAL_TRIP_DATA.memos,
     hotels: migratedHotels,
     expenses: migratedExpenses,
-    flights: upgradeV1
-      ? INITIAL_TRIP_DATA.flights
-      : Array.isArray(parsed.flights)
-        ? parsed.flights
-        : INITIAL_TRIP_DATA.flights,
+    flights: migratedFlights,
   };
 }
 
